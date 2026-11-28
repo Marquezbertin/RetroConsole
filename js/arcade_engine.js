@@ -474,16 +474,20 @@ class ArcadeEngine {
         }
 
         if (this.gameOver) {
-            this.ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
-            this.ctx.fillRect(0, 0, this.width, this.height);
-            this.ctx.fillStyle = this.gameWon ? '#00ff66' : '#ff0077';
-            this.ctx.font = '24px "Press Start 2P", monospace';
-            this.ctx.textAlign = 'center';
-            this.ctx.fillText(this.gameWon ? "VOCE VENCEU!" : "GAME OVER", this.width / 2, this.height / 2 - 10);
+            const customOverlay = !!(window.retroChampionship
+                && window.retroChampionship.renderOverlay(this));
+            if (!customOverlay) {
+                this.ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+                this.ctx.fillRect(0, 0, this.width, this.height);
+                this.ctx.fillStyle = this.gameWon ? '#00ff66' : '#ff0077';
+                this.ctx.font = '24px "Press Start 2P", monospace';
+                this.ctx.textAlign = 'center';
+                this.ctx.fillText(this.gameWon ? "VOCE VENCEU!" : "GAME OVER", this.width / 2, this.height / 2 - 10);
 
-            this.ctx.fillStyle = '#ffee00';
-            this.ctx.font = '12px "Press Start 2P", monospace';
-            this.ctx.fillText("R / X PARA REINICIAR", this.width / 2, this.height / 2 + 30);
+                this.ctx.fillStyle = '#ffee00';
+                this.ctx.font = '12px "Press Start 2P", monospace';
+                this.ctx.fillText("R / X PARA REINICIAR", this.width / 2, this.height / 2 + 30);
+            }
         } else if (this.paused) {
             this.ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
             this.ctx.fillRect(0, 0, this.width, this.height);

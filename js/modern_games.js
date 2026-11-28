@@ -37,6 +37,45 @@ class RetroModernGames {
         this.screenshake = Math.max(this.screenshake, intensity);
     }
 
+    /* Campeonato: adversario, liga e dificuldade da partida atual. */
+    champContext(sport) {
+        if (window.retroChampionship) {
+            try {
+                return window.retroChampionship.beginMatch(sport);
+            } catch (error) {
+                // Sem campeonato o jogo continua como amistoso.
+            }
+        }
+        return {
+            difficulty: 1,
+            tierIndex: 0,
+            tierName: 'AMISTOSO',
+            stage: 'group',
+            opponentName: 'ADVERSÁRIO',
+            opponentShort: 'ADV',
+            roundLabel: ''
+        };
+    }
+
+    /* Registra o resultado e deixa a copa pronta para o próximo jogo. */
+    champEndMatch(sport, playerScore, opponentScore, opponentName) {
+        if (!window.retroChampionship) return null;
+        const cfg = { win: 'win', loss: 'loss', draw: 'draw' };
+        let outcome = cfg.loss;
+        if (playerScore > opponentScore) outcome = cfg.win;
+        else if (playerScore === opponentScore) outcome = cfg.draw;
+        try {
+            return window.retroChampionship.endMatch(sport, {
+                playerScore: playerScore,
+                opponentScore: opponentScore,
+                opponentName: opponentName,
+                outcome: outcome
+            });
+        } catch (error) {
+            return null;
+        }
+    }
+
     addParticle(x, y, vx, vy, color, size = 3, life = 0.5, decay = 1) {
         this.particles.push({ x, y, vx, vy, color, size, life, maxLife: life, decay });
     }
@@ -1154,6 +1193,7 @@ class RetroModernGames {
        6. PRO SOCCER 2026: TACTICAL ARENA (FUTEBOL TÁTICO / FÍSICA REALISTA)
        -------------------------------------------------------------------------- */
     initSoccer() {
+        const champ = this.champContext('soccer');
         this.state = {
             ball: {
                 x: 320, y: 240, z: 0,
@@ -1177,6 +1217,12 @@ class RetroModernGames {
             stateBannerTimer: 1.6,
             restartPhase: 'kickoff', // kickoff, play, throwin, goalkick, ended
             passCooldown: 0,
+            difficulty: champ.difficulty,
+            opponentName: champ.opponentName,
+            opponentShort: champ.opponentShort,
+            tierName: champ.tierName,
+            roundLabel: champ.roundLabel,
+            matchReported: false,
             players: [
                 // TIME DO JOGADOR (Brasil Neon / Azul e Dourado)
                 { id: 'p_gk', x: 74, y: 250, vx: 0, vy: 0, team: 'player', role: 'gk', num: 1, base: { x: 74, y: 250 }, diveTimer: 0, diveTargetY: 250 },
@@ -1247,6 +1293,10 @@ class RetroModernGames {
                 s.matchSeconds = 5400;
                 s.restartPhase = 'ended';
                 s.stateBannerTimer = 9999;
+                if (!s.matchReported) {
+                    s.matchReported = true;
+                    this.champEndMatch('soccer', s.scorePlayer, s.scoreRival, s.opponentName);
+                }
                 if (s.scorePlayer > s.scoreRival) {
                     s.stateBanner = 'VITORIA DO BRASIL!';
                     this.engine.triggerVictory();
@@ -1497,63 +1547,73 @@ class RetroModernGames {
         s.players.forEach((p, idx) => {
             if (idx === s.controlledPlayer) return;
 
-            // GOLEIRO DO JOGADOR
-            if (p.team === 'player' && p.role === 'gk') {
-                // Posiciona-se cobrindo o ângulo
-                const targetY = Math.max(f.goalTop + 14, Math.min(f.goalBottom - 14, b.y));
-                p.y += (targetY - p.y) * 4.5 * dt;
+                // IA tática com dificuldade da copa (1 a 4)
+                const diff = s.difficulty || 1;
+                const rivalSpeed = 105 + diff * 13;
+                const pressRange = 112 + diff * 20;
+                const tackleChance = 0.40 + diff * 0.07;
+                const gkTrackSpeed = 4.2 + diff * 0.45;
+                const gkReach = 24 + diff * 1.4;
+                const cornerWindow = 18 - (diff - 1) * 2;
 
-                // Defesa / Espalmada
-                const dGk = Math.hypot(p.x - b.x, p.y - b.y);
-                if (dGk < 24 && b.z < 45) {
-                    b.vx = Math.abs(b.vx) * 0.7 + 120;
-                    b.vy = (Math.random() - 0.5) * 140;
-                    b.vz = 60;
-                    if (window.retroAudio) window.retroAudio.playHit(480);
-                }
-            }
-            // GOLEIRO RIVAL PROFISSIONAL
-            else if (p.team === 'rival' && p.role === 'gk') {
-                // Fecha o ângulo na trave da direita
-                const targetY = Math.max(f.goalTop + 14, Math.min(f.goalBottom - 14, b.y));
-                p.y += (targetY - p.y) * 5.0 * dt;
+                // GOLEIRO DO JOGADOR
+                if (p.team === 'player' && p.role === 'gk') {
+                    // Posiciona-se cobrindo o ângulo
+                    const targetY = Math.max(f.goalTop + 14, Math.min(f.goalBottom - 14, b.y));
+                    p.y += (targetY - p.y) * 4.5 * dt;
 
-                // Se o chute vier na direção do gol, o goleiro tenta a defesa
-                const dRivalGk = Math.hypot(p.x - b.x, p.y - b.y);
-                if (dRivalGk < 26 && b.z < 45) {
-                    // Se chute for muito forte e no cantinho, tem chance de gol legítimo!
-                    const isCornerShot = (b.y < f.goalTop + 18 || b.y > f.goalBottom - 18) && Math.abs(b.vx) > 360;
-                    if (!isCornerShot) {
-                        // DEFESAÇA DO GOLEIRO!
-                        b.vx = -Math.abs(b.vx) * 0.7 - 120;
-                        b.vy = (Math.random() - 0.5) * 160;
-                        b.vz = 70;
-                        this.addScreenShake(3);
-                        if (window.retroAudio) window.retroAudio.playHit(520);
+                    // Defesa / Espalmada
+                    const dGk = Math.hypot(p.x - b.x, p.y - b.y);
+                    if (dGk < 24 && b.z < 45) {
+                        b.vx = Math.abs(b.vx) * 0.7 + 120;
+                        b.vy = (Math.random() - 0.5) * 140;
+                        b.vz = 60;
+                        if (window.retroAudio) window.retroAudio.playHit(480);
                     }
                 }
-            }
-            // ATLETAS DE LINHA DO JOGADOR (Apoio e desmarcação tática)
-            else if (p.team === 'player') {
-                const shiftX = (b.x - 320) * 0.45;
-                const shiftY = (b.y - 250) * 0.35;
-                const tx = p.base.x + shiftX;
-                const ty = p.base.y + shiftY;
-                p.x += (tx - p.x) * 2.2 * dt;
-                p.y += (ty - p.y) * 2.2 * dt;
-            }
-            // ATLETAS DO TIME RIVAL (Marcação tática, perseguição e contra-ataque)
-            else if (p.team === 'rival') {
-                const distBallRival = Math.hypot(p.x - b.x, p.y - b.y);
+                // GOLEIRO RIVAL PROFISSIONAL
+                else if (p.team === 'rival' && p.role === 'gk') {
+                    // Fecha o ângulo na trave da direita
+                    const targetY = Math.max(f.goalTop + 14, Math.min(f.goalBottom - 14, b.y));
+                    p.y += (targetY - p.y) * gkTrackSpeed * dt;
 
-                // O rival mais próximo vai na bola tentar desarmar
-                if (distBallRival < 130 && b.x > 180) {
-                    const ang = Math.atan2(b.y - p.y, b.x - p.x);
-                    p.x += Math.cos(ang) * 115 * dt;
-                    p.y += Math.sin(ang) * 115 * dt;
+                    // Se o chute vier na direção do gol, o goleiro tenta a defesa
+                    const dRivalGk = Math.hypot(p.x - b.x, p.y - b.y);
+                    if (dRivalGk < gkReach && b.z < 45) {
+                        // Se chute for muito forte e no cantinho, tem chance de gol legítimo!
+                        const isCornerShot = (b.y < f.goalTop + cornerWindow || b.y > f.goalBottom - cornerWindow)
+                            && Math.abs(b.vx) > 360;
+                        if (!isCornerShot) {
+                            // DEFESAÇA DO GOLEIRO!
+                            b.vx = -Math.abs(b.vx) * 0.7 - 120;
+                            b.vy = (Math.random() - 0.5) * 160;
+                            b.vz = 70;
+                            this.addScreenShake(3);
+                            if (window.retroAudio) window.retroAudio.playHit(520);
+                        }
+                    }
+                }
+                // ATLETAS DE LINHA DO JOGADOR (Apoio e desmarcação tática)
+                else if (p.team === 'player') {
+                    const shiftX = (b.x - 320) * 0.45;
+                    const shiftY = (b.y - 250) * 0.35;
+                    const tx = p.base.x + shiftX;
+                    const ty = p.base.y + shiftY;
+                    p.x += (tx - p.x) * 2.2 * dt;
+                    p.y += (ty - p.y) * 2.2 * dt;
+                }
+                // ATLETAS DO TIME RIVAL (Marcação tática, perseguição e contra-ataque)
+                else if (p.team === 'rival') {
+                    const distBallRival = Math.hypot(p.x - b.x, p.y - b.y);
 
-                    // Desarme
-                    if (distBallRival < 18 && b.z < 20 && Math.random() < 0.6) {
+                    // O rival mais próximo vai na bola tentar desarmar
+                    if (distBallRival < pressRange && b.x > 180) {
+                        const ang = Math.atan2(b.y - p.y, b.x - p.x);
+                        p.x += Math.cos(ang) * rivalSpeed * dt;
+                        p.y += Math.sin(ang) * rivalSpeed * dt;
+
+                        // Desarme
+                        if (distBallRival < 18 && b.z < 20 && Math.random() < tackleChance) {
                         b.lastTouchedBy = 'rival';
                         const clearAngle = Math.atan2(250 - p.y, f.left - p.x);
                         b.vx = Math.cos(clearAngle) * 280;
@@ -1707,7 +1767,7 @@ class RetroModernGames {
 
         c.fillStyle = '#00e5ff';
         c.font = 'bold 13px Consolas, monospace';
-        c.fillText(`PRO SOCCER // BRASIL [ ${s.scorePlayer} ] x [ ${s.scoreRival} ] ADVERSÁRIO // TEMPO: ${timeStr} (${s.half}º TEMPO)`, 20, 24);
+        c.fillText(`${s.tierName} ${s.roundLabel} // BRASIL ${s.scorePlayer} x ${s.scoreRival} ${s.opponentName} // ${timeStr} (${s.half}º TEMPO)`, 16, 24);
 
         // Faixa de Mensagem (GOL, LATERAL, TIRO DE META, INTERVALO)
         if (s.stateBannerTimer > 0) {
@@ -1725,196 +1785,261 @@ class RetroModernGames {
        7. VOLLEY PRO CHAMPIONS: SPIKE & DIG (VOLEIBOL PRO COM REGRA DOS 3 TOQUES)
        -------------------------------------------------------------------------- */
     initVolley() {
+        const champ = this.champContext('volley');
         this.state = {
             ball: {
-                x: 140, y: 250, z: 90,
-                vx: 130, vy: 0, vz: 140,
-                radius: 6,
-                targetFloorX: 460, targetFloorY: 250
+                x: 150, y: 250, z: 95,
+                vx: 0, vy: 0, vz: 0,
+                radius: 6
             },
             playerTeam: [
-                { id: 'p_spiker', x: 220, y: 250, vx: 0, vy: 0, role: 'spiker', jumping: 0 },
-                { id: 'p_setter', x: 280, y: 200, vx: 0, vy: 0, role: 'setter', jumping: 0 }
+                { id: 'p_spiker', x: 220, y: 250, jumping: 0 },
+                { id: 'p_setter', x: 270, y: 220, jumping: 0 }
             ],
             rivalTeam: [
-                { id: 'r_spiker', x: 420, y: 250, vx: 0, vy: 0, role: 'spiker', jumping: 0 },
-                { id: 'r_blocker', x: 360, y: 250, vx: 0, vy: 0, role: 'blocker', jumping: 0 }
+                { id: 'r_defender', x: 420, y: 250, jumping: 0 },
+                { id: 'r_blocker', x: 360, y: 250, jumping: 0 }
             ],
-            currentTurn: 'player', // 'player' ou 'rival'
-            touchCount: 0, // 0, 1, 2, 3
             scorePlayer: 0,
             scoreRival: 0,
-            spikeCharged: 0,
-            isChargingSpike: false,
+            server: 'player',
+            touchPlayer: 0,
+            lastHitBy: 'player',
             pointBanner: '',
             pointBannerTimer: 0,
-            rallyActive: true
+            rallyActive: false,
+            matchTarget: 7,
+            matchReported: false,
+            difficulty: champ.difficulty,
+            opponentName: champ.opponentName,
+            opponentShort: champ.opponentShort,
+            tierName: champ.tierName,
+            roundLabel: champ.roundLabel
         };
+        this.volleyStartServe('player');
+    }
+
+    /* Resolve a trajetória para um alvo no chão, garantindo que a bola
+       passe POR CIMA da rede (z > 88 em x = 320). Sem isto todo ataque
+       batia na rede e o jogador nunca conseguia marcar ponto. */
+    volleyAim(targetX, targetY, minFlight, clearance) {
+        const b = this.state.ball;
+        let T = minFlight;
+        const needed = clearance || 112;
+        const crossesNet = (b.x - 320) * (targetX - 320) < 0;
+        for (let i = 0; i < 10 && crossesNet; i++) {
+            const a = (320 - b.x) / (targetX - b.x);
+            const zAtNet = b.z * (1 - a) + 180 * a * (1 - a) * T * T;
+            if (zAtNet >= needed) break;
+            T *= 1.14;
+        }
+        b.vx = (targetX - b.x) / T;
+        b.vy = (targetY - b.y) / T;
+        b.vz = -b.z / T + 180 * T;
+    }
+
+    volleyStartServe(team) {
+        const s = this.state;
+        const b = s.ball;
+        s.server = team;
+        s.touchPlayer = 0;
+        s.lastHitBy = team;
+        s.rallyActive = true;
+        s.pointBanner = '';
+        const fromX = team === 'player' ? 150 : 490;
+        const toX = team === 'player' ? 465 : 175;
+        b.x = fromX;
+        b.y = 250 + (Math.random() - 0.5) * 30;
+        b.z = 95;
+        this.volleyAim(toX, b.y, 1.47);
+        if (window.retroAudio) window.retroAudio.playHit(420);
+    }
+
+    volleyGivePoint(winner, banner) {
+        const s = this.state;
+        if (winner === 'player') {
+            s.scorePlayer++;
+            this.engine.addScore(400);
+            if (window.retroAudio) window.retroAudio.playPowerup();
+        } else {
+            s.scoreRival++;
+            if (window.retroAudio) window.retroAudio.playGameOver();
+        }
+        s.pointBanner = banner;
+        s.pointBannerTimer = 2.2;
+        s.server = winner;
+
+        if (s.scorePlayer >= s.matchTarget || s.scoreRival >= s.matchTarget) {
+            if (!s.matchReported) {
+                s.matchReported = true;
+                this.champEndMatch('volley', s.scorePlayer, s.scoreRival, s.opponentName);
+            }
+            s.pointBannerTimer = 9999;
+            if (s.scorePlayer >= s.matchTarget) {
+                s.pointBanner = 'CAMPEÕES! O BRASIL VENCEU O SET!';
+                this.engine.triggerVictory();
+            } else {
+                s.pointBanner = 'DERROTA NO VOLEI';
+                this.engine.triggerGameOver();
+            }
+        }
     }
 
     updateVolley(dt) {
         const s = this.state;
         const b = s.ball;
-        const p = s.playerTeam[0]; // Jogador controlado (Atacante)
-        const setter = s.playerTeam[1]; // Companheiro (Levantador)
+        const p = s.playerTeam[0];
+        const setter = s.playerTeam[1];
+        const defender = s.rivalTeam[0];
+        const blocker = s.rivalTeam[1];
         const keys = this.engine.keys;
-        const prev = this.engine.prevKeys;
+        const diff = s.difficulty || 1;
 
+        /* Pausa entre pontos: o TIME QUE MARCOU saca. */
         if (s.pointBannerTimer > 0) {
             s.pointBannerTimer -= dt;
-            if (s.pointBannerTimer <= 0) {
-                // Inicia novo rali
-                s.touchCount = 0;
-                s.rallyActive = true;
-                b.x = 130; b.y = 250; b.z = 90;
-                b.vx = 140; b.vy = (Math.random() - 0.5) * 60; b.vz = 170;
+            if (s.pointBannerTimer <= 0 && !this.engine.gameOver) {
+                s.pointBannerTimer = 0;
+                this.volleyStartServe(s.server);
             }
             return;
         }
 
-        // FÍSICA REALISTA DA BOLA DE VÔLEI
+        /* Física da bola (gravidade 360). */
         b.vz -= 360 * dt;
         b.z += b.vz * dt;
         b.x += b.vx * dt;
         b.y += b.vy * dt;
 
-        // Movimentação do atacante controlado
+        /* Atacante controlado pelo jogador. */
         let mx = 0, my = 0;
         if (keys['ArrowLeft'] || keys['KeyA']) mx -= 1;
         if (keys['ArrowRight'] || keys['KeyD']) mx += 1;
         if (keys['ArrowUp'] || keys['KeyW']) my -= 1;
         if (keys['ArrowDown'] || keys['KeyS']) my += 1;
-
-        p.x += mx * 185 * dt;
-        p.y += my * 185 * dt;
-        p.x = Math.max(60, Math.min(305, p.x)); // Não cruza a rede
-        p.y = Math.max(90, Math.min(410, p.y));
-
+        p.x = Math.max(60, Math.min(305, p.x + mx * 185 * dt));
+        p.y = Math.max(90, Math.min(410, p.y + my * 185 * dt));
         if (p.jumping > 0) p.jumping = Math.max(0, p.jumping - dt);
 
-        // REDE CENTRAL (X = 320, altura Z = 80)
-        if (Math.abs(b.x - 320) < 8 && b.z < 82) {
+        /* Rede central: a bola não pode atravessar por baixo. O rebote afasta
+           a bola da rede para não ficar "pairando" (vz resetado todo frame). */
+        if (Math.abs(b.x - 320) < 8 && b.z < 82 && Math.abs(b.vx) > 12) {
+            b.x = b.vx > 0 ? 311 : 329;
             b.vx = -b.vx * 0.35;
-            b.vz = Math.max(10, b.vz);
+            b.vz = Math.min(b.vz, 10);
             this.addScreenShake(3);
             if (window.retroAudio) window.retroAudio.playHit(240);
         }
 
-        // REGRAS OFICIAIS DE TOQUES
-        // 1. RECEPÇÃO (Manchete suave se estiver no raio da sombra)
         const distP1 = Math.hypot(p.x - b.x, p.y - b.y);
-        if (distP1 < 30 && b.z < 50 && b.z > 0 && b.vx < 0 && s.touchCount === 0) {
-            s.touchCount = 1;
-            // Ergue a bola em arco suave na direção do levantador
-            const toSetterAngle = Math.atan2(setter.y - b.y, setter.x - b.x);
-            b.vx = Math.cos(toSetterAngle) * 90;
-            b.vy = Math.sin(toSetterAngle) * 90;
-            b.vz = 260; // Arco alto
+        const attackKey = !!(keys['KeyX'] || keys['KeyZ'] || keys['Space']
+            || (this.engine.padButtons && (this.engine.padButtons.a || this.engine.padButtons.x)));
+
+        /* 1. RECEPÇÃO: bola descendo na nossa quadra, jogador embaixo. */
+        if (s.touchPlayer === 0 && b.x < 320 && b.z > 0 && b.z < 95
+            && b.vz < 0 && distP1 < 44 && s.lastHitBy !== 'player') {
+            s.touchPlayer = 1;
+            s.lastHitBy = 'player';
+            /* A bola vai exatamente até o levantador (1.05s), sem atravessar a rede. */
+            const receiveTime = 1.05;
+            b.vx = (setter.x - b.x) / receiveTime;
+            b.vy = (setter.y - b.y) / receiveTime;
+            b.vz = -b.z / receiveTime + 180 * receiveTime;
             if (window.retroAudio) window.retroAudio.playHit(420);
         }
 
-        // 2. LEVANTAMENTO (Companheiro corre para a bola e levanta rente à rede)
-        if (s.touchCount === 1) {
+        /* 2. LEVANTAMENTO: o levantador corre até a bola e a ergue perto da rede. */
+        if (s.touchPlayer === 1) {
             setter.x += (b.x - setter.x) * 3.5 * dt;
             setter.y += (b.y - setter.y) * 3.5 * dt;
-
-            const distSetter = Math.hypot(setter.x - b.x, setter.y - b.y);
-            if (distSetter < 26 && b.z < 55 && b.z > 0) {
-                s.touchCount = 2;
-                b.vx = 18; // Levantamento curto em direção à rede, na mão do atacante
-                b.vy = 0;
-                b.vz = 270;
+            if (Math.hypot(setter.x - b.x, setter.y - b.y) < 30 && b.z > 0 && b.z < 58) {
+                s.touchPlayer = 2;
+                s.lastHitBy = 'player';
+                b.x = Math.min(300, Math.max(245, setter.x));
+                b.vx = 14;
+                b.vy = (p.y - b.y) * 0.3;
+                b.vz = 275;
                 if (window.retroAudio) window.retroAudio.playHit(480);
             }
         }
 
-        // 3. CORTADA / SPIKE (Salto do atacante no ápice do levantamento)
-        if (keys['KeyX'] || keys['KeyZ'] || keys['Space']) {
-            if (p.x > 210 && b.z > 50 && b.z < 110 && distP1 < 45 && s.touchCount >= 2) {
-                p.jumping = 0.55;
-                s.touchCount = 3;
-                b.vx = 420; // Cortada veloz na quadra rival!
-                b.vy = (p.y - 250) * 1.5;
-                b.vz = -170; // Desce rápido pro chão
-                this.addScreenShake(8);
-                this.createExplosion(b.x, b.y, '#ff9100', 20, 160);
-                if (window.retroAudio) window.retroAudio.playHit(720);
-            }
+        /* 3. CORTADA: janela ampla (z entre 88 e 175) para dar tempo de atacar. */
+        if (attackKey && s.touchPlayer >= 2 && b.z > 120 && b.z < 180
+            && distP1 < 62 && p.x > 185) {
+            s.touchPlayer = 3;
+            s.lastHitBy = 'player';
+            p.jumping = 0.55;
+            const targetX = 455 + Math.random() * 110;
+            const targetY = defender.y < 250
+                ? 320 + Math.random() * 80
+                : 100 + Math.random() * 80;
+            this.volleyAim(targetX, targetY, 0.42 + Math.random() * 0.14);
+            this.addScreenShake(8);
+            this.createExplosion(b.x, b.y, '#ff9100', 20, 160);
+            if (window.retroAudio) window.retroAudio.playHit(720);
         }
 
-        // IA DO TIME RIVAL (Bloqueio na rede e defesa)
-        const rivalBlocker = s.rivalTeam[1];
-        const rivalSpiker = s.rivalTeam[0];
-
+        /* BLOQUEIO: só pega cortadas baixas, na altura da rede. */
         if (b.vx > 0) {
-            // Blocker sobe na rede pra tentar tocar na cortada
-            rivalBlocker.y += (b.y - rivalBlocker.y) * 4 * dt;
-            if (Math.abs(b.x - rivalBlocker.x) < 22 && b.z < 95 && b.z > 55) {
-                b.vx = -180; // Amortece o bloqueio
-                b.vz = 140;
+            blocker.y += (b.y - blocker.y) * 4 * dt;
+            if (Math.abs(b.x - blocker.x) < 14 && b.z > 50 && b.z < 84) {
+                b.vx = -170;
+                this.volleyAim(180 + Math.random() * 80, 160 + Math.random() * 180, 1.25);
+                s.lastHitBy = 'rival';
+                s.touchPlayer = 0;
+                blocker.jumping = 0.4;
                 this.addScreenShake(4);
                 if (window.retroAudio) window.retroAudio.playHit(350);
             }
-
-            // Defensor no fundo tenta cavar a bola
-            rivalSpiker.x += (Math.max(380, Math.min(570, b.x)) - rivalSpiker.x) * 3 * dt;
-            rivalSpiker.y += (b.y - rivalSpiker.y) * 3 * dt;
-
-            const distRival = Math.hypot(rivalSpiker.x - b.x, rivalSpiker.y - b.y);
-            if (distRival < 28 && b.z < 45 && b.z > 0) {
-                b.vx = -220;
-                b.vy = (Math.random() - 0.5) * 140;
-                b.vz = 230;
-                s.touchCount = 0; // Devolveu pro jogador
-                if (window.retroAudio) window.retroAudio.playHit(450);
-            }
         }
 
-        // BOLA TOCA O CHÃO (Ponto e validação de dentro ou fora da quadra)
+        /* DEFESA RIVAL: recebe saques e tenta cavar cortadas. */
+        if (s.lastHitBy !== 'rival' && b.x > 330 && b.z > 0 && b.z < 56 && b.vz < 0) {
+            defender.x += (Math.max(430, Math.min(580, b.x)) - defender.x) * (1.8 + diff * 0.35) * dt;
+            defender.y += (b.y - defender.y) * (1.8 + diff * 0.35) * dt;
+            const distDef = Math.hypot(defender.x - b.x, defender.y - b.y);
+            const reach = 26 + diff * 3;
+            if (distDef < reach) {
+                const digChance = Math.max(0.1, Math.min(0.9,
+                    0.35 + diff * 0.10 - distDef * 0.012));
+                if (Math.random() < digChance) {
+                    const isAttack = Math.random() < 0.20 + diff * 0.15;
+                    const targetX = isAttack
+                        ? 100 + Math.random() * 110
+                        : 120 + Math.random() * 150;
+                    const targetY = p.y < 250
+                        ? 310 + Math.random() * 80
+                        : 100 + Math.random() * 80;
+                    if (isAttack) b.z = Math.max(b.z, 120);
+                    this.volleyAim(targetX, targetY, isAttack ? 0.6 : 1.35, isAttack ? 86 : 112);
+                    s.lastHitBy = 'rival';
+                    s.touchPlayer = 0;
+                    defender.jumping = 0.4;
+                    if (window.retroAudio) window.retroAudio.playHit(450);
+                }
+            }
+        } else if (b.x > 330) {
+            defender.x += (Math.max(380, Math.min(570, b.x)) - defender.x) * 2.2 * dt;
+            defender.y += (b.y - defender.y) * 2.2 * dt;
+        }
+
+        if (defender.jumping > 0) defender.jumping = Math.max(0, defender.jumping - dt);
+        if (blocker.jumping > 0) blocker.jumping = Math.max(0, blocker.jumping - dt);
+
+        /* PONTO: a bola tocou o chão. */
         if (b.z <= 0 && s.rallyActive) {
             b.z = 0;
             s.rallyActive = false;
-
-            const isInsideField = (b.y >= 80 && b.y <= 420 && b.x >= 40 && b.x <= 600);
-
-            if (b.x > 320) {
-                // Caiu na quadra adversária
-                if (isInsideField) {
-                    s.scorePlayer++;
-                    s.pointBanner = 'PONTO DO BRASIL! CORTADA CERTEIRA!';
-                    this.engine.addScore(400);
-                    if (window.retroAudio) window.retroAudio.playPowerup();
-                } else {
-                    s.scoreRival++;
-                    s.pointBanner = 'BOLA FORA! PONTO ADVERSÁRIO';
-                    if (window.retroAudio) window.retroAudio.playGameOver();
-                }
+            const inside = b.x >= 40 && b.x <= 600 && b.y >= 80 && b.y <= 420;
+            if (!inside) {
+                this.volleyGivePoint(
+                    s.lastHitBy === 'player' ? 'rival' : 'player',
+                    s.lastHitBy === 'player' ? 'BOLA FORA! PONTO ADVERSÁRIO' : 'BOLA FORA DO ADVERSÁRIO! PONTO!'
+                );
+            } else if (b.x > 320) {
+                this.volleyGivePoint('player', 'PONTO DO BRASIL! CORTADA CERTEIRA!');
             } else {
-                // Caiu na quadra do jogador
-                if (isInsideField) {
-                    s.scoreRival++;
-                    s.pointBanner = 'PONTO ADVERSÁRIO!';
-                    if (window.retroAudio) window.retroAudio.playGameOver();
-                } else {
-                    s.scorePlayer++;
-                    s.pointBanner = 'BOLA FORA DO ADVERSÁRIO! PONTO!';
-                    this.engine.addScore(400);
-                    if (window.retroAudio) window.retroAudio.playPowerup();
-                }
-            }
-            s.pointBannerTimer = 2.4;
-
-            // FIM DA PARTIDA: primeiro a 7 pontos leva o jogo
-            const matchTarget = 7;
-            if (s.scorePlayer >= matchTarget || s.scoreRival >= matchTarget) {
-                s.rallyActive = false;
-                if (s.scorePlayer > s.scoreRival) {
-                    s.pointBanner = 'CAMPEOES! O BRASIL VENCEU O SET!';
-                    this.engine.triggerVictory();
-                } else {
-                    s.pointBanner = 'DERROTA NO VOLEI';
-                    this.engine.triggerGameOver();
-                }
+                this.volleyGivePoint('rival', 'PONTO ADVERSÁRIO!');
             }
         }
     }
@@ -1981,12 +2106,12 @@ class RetroModernGames {
         c.fillRect(0, 0, 640, 38);
         c.fillStyle = '#ff9100';
         c.font = 'bold 13px Consolas, monospace';
-        c.fillText(`VOLLEY PRO // BRASIL [ ${s.scorePlayer} ] x [ ${s.scoreRival} ] ADVERSÁRIO // TOQUES: ${s.touchCount}/3 // ALVO: 7`, 20, 24);
+        c.fillText(`${s.tierName} ${s.roundLabel} // BRASIL ${s.scorePlayer} x ${s.scoreRival} ${s.opponentName} // TOQUES ${s.touchPlayer}/3 // ALVO ${s.matchTarget}`, 16, 24);
 
         if (s.pointBannerTimer > 0) {
             c.fillStyle = 'rgba(0, 0, 0, 0.8)';
             c.fillRect(0, 210, 640, 60);
-            c.fillStyle = s.pointBanner.includes('BRASIL') ? '#00e676' : '#ff1744';
+            c.fillStyle = (s.pointBanner.includes('PONTO!') || s.pointBanner.includes('CAMPE')) ? '#00e676' : '#ff1744';
             c.font = 'bold 24px Consolas, monospace';
             c.textAlign = 'center';
             c.fillText(s.pointBanner, 320, 248);
@@ -1998,6 +2123,7 @@ class RetroModernGames {
        8. SLAM DUNK PRO: STREET & ARENA (BASQUETE PRO / SHOT METER REALISTA)
        -------------------------------------------------------------------------- */
     initBasket() {
+        const champ = this.champContext('basket');
         this.state = {
             player: { x: 220, y: 250, vx: 0, vy: 0, speed: 175, jumping: 0, dribblePulse: 0, facing: 1 },
             defender: { x: 380, y: 250, vx: 0, vy: 0, contestTimer: 0 },
@@ -2011,11 +2137,52 @@ class RetroModernGames {
             shotMeter: 0,
             isChargingShot: false,
             scoreTeam: 0,
+            scoreRival: 0,
             shotClock: 24.0,
+            gameClock: 180,
+            overtime: false,
+            rivalBreakTimer: 0,
+            matchTarget: 21,
+            matchReported: false,
             shotResultText: '',
             shotResultTimer: 0,
-            resetFlightTimer: 0
+            resetFlightTimer: 0,
+            difficulty: champ.difficulty,
+            opponentName: champ.opponentName,
+            opponentShort: champ.opponentShort,
+            tierName: champ.tierName,
+            roundLabel: champ.roundLabel
         };
+    }
+
+    /* Fim de jogo: primeiro a 21 ou liderança ao apito final (com prorrogação). */
+    basketCheckEnd() {
+        const s = this.state;
+        if (s.matchReported) return;
+        let finished = s.scoreTeam >= s.matchTarget || s.scoreRival >= s.matchTarget;
+        if (s.gameClock <= 0 && !finished) {
+            if (s.scoreTeam === s.scoreRival) {
+                s.gameClock = 30;
+                s.overtime = true;
+                s.shotResultText = 'PRORROGAÇÃO! PRÓXIMA CESTA DECIDE';
+                s.shotResultTimer = 2.5;
+                return;
+            }
+            finished = true;
+        }
+        if (!finished) return;
+
+        s.matchReported = true;
+        this.champEndMatch('basket', s.scoreTeam, s.scoreRival, s.opponentName);
+        if (s.scoreTeam > s.scoreRival) {
+            s.shotResultText = 'VITÓRIA! O BRASIL VENCEU O JOGO!';
+            s.shotResultTimer = 9999;
+            this.engine.triggerVictory();
+        } else {
+            s.shotResultText = 'DERROTA NO BASQUETE';
+            s.shotResultTimer = 9999;
+            this.engine.triggerGameOver();
+        }
     }
 
     updateBasket(dt) {
@@ -2025,7 +2192,9 @@ class RetroModernGames {
         const b = s.ball;
         const h = s.hoop;
         const keys = this.engine.keys;
+        const diff = s.difficulty || 1;
 
+        if (s.gameClock > 0) s.gameClock = Math.max(0, s.gameClock - dt);
         s.shotClock = Math.max(0, s.shotClock - dt);
         if (s.shotResultTimer > 0) s.shotResultTimer -= dt;
         p.dribblePulse += dt * 9;
@@ -2049,10 +2218,11 @@ class RetroModernGames {
             b.z = Math.abs(Math.sin(p.dribblePulse)) * 18;
         }
 
-        // Defensor inteligente contestando o jogador
-        def.y += (p.y - def.y) * 2.8 * dt;
+        // Defensor inteligente contestando o jogador (mais rapido nas ligas altas)
+        const defSpeed = 2.4 + diff * 0.45;
+        def.y += (p.y - def.y) * defSpeed * dt;
         const defTargetX = Math.max(p.x + 36, Math.min(490, p.x + 55));
-        def.x += (defTargetX - def.x) * 2.5 * dt;
+        def.x += (defTargetX - def.x) * defSpeed * 0.9 * dt;
 
         // SISTEMA SHOT METER MODERNO (Estilo 2K)
         // Segurar para armar o arremesso e soltar no ponto exato
@@ -2081,6 +2251,7 @@ class RetroModernGames {
                 this.createExplosion(h.x, h.y, '#ff3d00', 30, 180);
                 this.engine.addScore(500);
                 if (window.retroAudio) window.retroAudio.playPowerup();
+                this.basketCheckEnd();
             } else {
                 // ARREMESSO PARABÓLICO COM MEDIÇÃO DO SHOT METER
                 b.isDunk = false;
@@ -2100,15 +2271,18 @@ class RetroModernGames {
                     s.scoreTeam += (p.x < 330 ? 3 : 2);
                     this.engine.addScore(600);
                     if (window.retroAudio) window.retroAudio.playPowerup();
+                    this.basketCheckEnd();
                 } else if (isGood) {
                     s.shotResultText = 'CESTA! BOM ARREMESSO!';
                     s.shotResultTimer = 2.0;
                     s.scoreTeam += 2;
                     this.engine.addScore(300);
                     if (window.retroAudio) window.retroAudio.playHit(580);
+                    this.basketCheckEnd();
                 } else {
                     s.shotResultText = 'TIJOLADA! ERROU O TIMING!';
                     s.shotResultTimer = 1.6;
+                    s.rivalBreakTimer = Math.max(0.6, 1.25 - diff * 0.12);
                     b.vx += (Math.random() - 0.5) * 80;
                     b.vy += (Math.random() - 0.5) * 80;
                 }
@@ -2143,6 +2317,32 @@ class RetroModernGames {
                 s.shotClock = 24.0;
             }
         }
+
+        /* CONTRA-ATAQUE: erro do jogador vira ponto para o adversário. */
+        if (s.rivalBreakTimer > 0 && !s.matchReported) {
+            s.rivalBreakTimer -= dt;
+            def.x += (110 - def.x) * 4 * dt;
+            def.y += (250 - def.y) * 4 * dt;
+            if (s.rivalBreakTimer <= 0) {
+                const pts = Math.random() < 0.3 ? 3 : 2;
+                s.scoreRival += pts;
+                s.shotResultText = `${s.opponentName} CONTRA-ATAQUE! +${pts}`;
+                s.shotResultTimer = 2.2;
+                if (window.retroAudio) window.retroAudio.playGameOver();
+                this.basketCheckEnd();
+            }
+        }
+
+        /* Violação do relógio de arremesso. */
+        if (s.shotClock <= 0 && !s.isChargingShot && !b.inFlight
+            && s.resetFlightTimer <= 0 && s.rivalBreakTimer <= 0 && !s.matchReported) {
+            s.shotClock = 24;
+            s.rivalBreakTimer = Math.max(0.6, 1.25 - diff * 0.12);
+            s.shotResultText = 'VIOLAÇÃO DO RELÓGIO! ' + s.opponentName + ' ATACA';
+            s.shotResultTimer = 2.0;
+        }
+
+        this.basketCheckEnd();
     }
 
     renderBasket() {
@@ -2242,7 +2442,7 @@ class RetroModernGames {
         c.fillRect(0, 0, 640, 38);
         c.fillStyle = '#ff3d00';
         c.font = 'bold 13px Consolas, monospace';
-        c.fillText(`SLAM DUNK PRO // PONTOS: ${s.scoreTeam} PTS // SHOT CLOCK: ${Math.ceil(s.shotClock)}s`, 20, 24);
+        c.fillText(`${s.tierName} ${s.roundLabel} // BRASIL ${s.scoreTeam} x ${s.scoreRival} ${s.opponentName} // ${Math.ceil(s.gameClock)}s // ALVO ${s.matchTarget}`, 16, 24);
 
         if (s.shotResultTimer > 0) {
             c.fillStyle = s.shotResultText.includes('GREEN') || s.shotResultText.includes('SLAM') ? '#00e676' : '#ffee00';

@@ -72,8 +72,8 @@ const RETRO_MODERN_GAMES = [
         genre: "Futebol Tático / Física Realista",
         engineType: "modern_soccer",
         badge: "MODERN PRO",
-        description: "Futebol profissional com física 3D de bola (quique, altura e curva), movimentação tática de elenco, chutes colocados e goleiros com defesas acrobáticas.",
-        instructions: "Teclado: Setas/WASD correm; ESPAÇO/Z: Passe curto / Troca de jogador; X: Chute potente / Desarme; C: Lançamento alto | Controle: D-Pad/Analógico corre; Botão A: Passe; Botão X: Chute; Botão B: Lançamento; RT: Pique.",
+        description: "Futebol profissional com física 3D, movimentação tática, chutes colocados e goleiros acrobáticos. Campeonato com 4 copas, 4 times e dificuldade crescente: grupo, final e promoção de liga.",
+        instructions: "Teclado: Setas/WASD correm; ESPAÇO/Z: Passe; X: Chute (segure para carregar, solte no canto); C: Lançamento alto; Shift: Pique; R: próxima partida | Controle: D-Pad corre; A: Passe; X: Chute; B: Lançamento; RT: Pique.",
         color: "#00e676"
     },
     {
@@ -84,8 +84,8 @@ const RETRO_MODERN_GAMES = [
         genre: "Voleibol Pro / Sistema 3 Toques",
         engineType: "modern_volley",
         badge: "MODERN PRO",
-        description: "Voleibol de alta precisão com a regra oficial dos 3 toques: manchete de recepção, levantamento em arco parabólico e cortadas fulminantes com bloqueio adversário.",
-        instructions: "Teclado: Setas/WASD posicionam atleta no círculo da bola; ESPAÇO/Z: Manchete/Levantamento; X: Salto e Cortada (Spike); C: Bloqueio na rede | Controle: D-Pad move; Botão A: Recepção; Botão X: Cortada; Botão B: Bloqueio.",
+        description: "Voleibol com recepção e levantamento automáticos e cortadas fulminantes: posicione-se sob a bola, espere o levantamento alto e ataque. Campeonato com 4 copas, 4 times e dificuldade crescente.",
+        instructions: "Teclado: Setas/WASD correm até a sombra da bola; ESPAÇO/Z/X: Cortada quando a bola estiver alta perto da rede; R: próxima partida | Controle: D-Pad move; A/X: Cortada. Recepção e levantamento são automáticos.",
         color: "#ff9100"
     },
     {
@@ -96,8 +96,8 @@ const RETRO_MODERN_GAMES = [
         genre: "Basquete Pro / Shot Meter 2K",
         engineType: "modern_basket",
         badge: "MODERN PRO",
-        description: "Basquete moderno com mecânica de Shot Meter: acerte o Green Release no topo do salto, execute crossovers ágeis, tocos defensivos e enterradas espetaculares.",
-        instructions: "Teclado: Setas/WASD driblam; Segure ESPAÇO/Z e solte no topo para Arremessar (Shot Meter); X: Crossover / Roubo de bola; C: Pular para Bloqueio / Toco | Controle: Analógico dribla; Botão X/A: Arremesso; Botão B: Crossover; Botão Y: Toco.",
+        description: "Basquete com Shot Meter estilo 2K: acerte o Green Release, faça enterradas e vença o adversário que contra-ataca quando você erra. Campeonato com 4 ligas, 4 times e dificuldade crescente. Primeiro a 21 pontos.",
+        instructions: "Teclado: Setas/WASD driblam; segure ESPAÇO/Z e solte na zona verde para arremessar; chegue perto do aro para enterrar; R: próxima partida | Controle: D-Pad move; A/X: Arremesso.",
         color: "#ff3d00"
     },
     {

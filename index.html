@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>RETRO MATRIX 339 - Arcade, Atari, MS-DOS & SNESS Console</title>
+
+    <link rel="stylesheet" href="css/retro.css?v=20261029h">
+
+</head>
+
+<body>
+
+
+
+    <!-- CABEÇALHO DO ARCADE GABINETE -->
+
+    <header class="arcade-header">
+
+        <div class="brand-title">
+
+            <span class="brand-logo">🕹️ RETRO MATRIX 339</span>
+
+            <span class="brand-badge">ARCADE &bull; ATARI &bull; MS-DOS &bull; SNESS</span>
+
+        </div>
+
+        <div class="system-stats">
+
+            <div class="led-counter">
+
+                SCORE: <span id="currentScore">000000</span>
+
+            </div>
+
+            <div class="led-counter">
+
+                HI-SCORE: <span id="highScore">000000</span>
+
+            </div>
+
+            <div class="led-counter">
+
+                FASE: <span id="levelCounter">01</span>
+
+            </div>
+
+            <div class="led-counter">
+
+                VIDAS: <span id="livesCounter">3</span>
+
+            </div>
+
+            <div class="led-counter">
+
+                CRÉDITOS: <span id="coinsCounter">99</span>
+
+            </div>
+
+            <a class="arcade-btn btn-primary more-games-btn" href="https://marquezbertin.github.io/bertinsgames/" target="_blank" rel="noopener noreferrer">MAIS JOGOS</a>
+
+            <button class="arcade-btn btn-maker" id="btnOpenMaker">
+
+                🛠️ CRIAR JOGO RETRÔ
+
+            </button>
+
+            <button class="arcade-btn btn-primary" id="btnInsertCoin">
+
+                🪙 INSERIR MOEDA
+
+            </button>
+
+        </div>
+
+    </header>
+
+
+
+    <!-- CONTEÚDO PRINCIPAL -->
+
+    <main class="main-container">
+
+
+
+        <!-- COLUNA DA ESQUERDA: GABINETE CRT & TELA DO JOGO -->
+
+        <section class="screen-column">
+
+            <div class="crt-cabinet">
+
+                <!-- MARQUEE SUPERIOR DO JOGO ATIVO -->
+
+                <div class="cabinet-marquee">
+
+                    <span class="marquee-title" id="marqueeGameTitle" aria-live="polite">ESCOLHA UM JOGO</span>
+
+                    <span class="gamepad-badge" id="gamepadIndicator" style="display: none;">🎮 CONTROLE DETECTADO</span>
+
+                    <span class="marquee-coin">★ 1 PLAYER PRONTO ★</span>
+
+                </div>
+
+
+
+                <!-- TELA CRT FÍSICA -->
+
+                <div class="crt-bezel">
+
+                    <div class="crt-screen">
+
+                        <canvas id="gameCanvas" aria-label="Tela do jogo retro" width="640" height="480" tabindex="0"></canvas>
+
+                        <!-- Camadas de Efeito CRT Vintage -->
+
+                        <div class="crt-overlay"></div>
+
+                        <div class="crt-curvature"></div>
+
+                    </div>
+
+                    <div class="pause-menu" id="pauseMenu" role="dialog" aria-modal="true" aria-labelledby="pauseMenuTitle" aria-describedby="pauseMenuHelp" hidden>
+                        <div class="pause-menu-card">
+                            <h2 id="pauseMenuTitle">JOGO PAUSADO</h2>
+                            <p id="pauseMenuHelp">Escolha continuar ou voltar à biblioteca. Use as setas e Enter, ou o direcional e A no controle.</p>
+                            <button class="arcade-btn btn-primary" id="btnResumeGame" type="button">CONTINUAR JOGANDO</button>
+                            <button class="arcade-btn" id="btnChangeGame" type="button">TROCAR DE JOGO</button>
+                        </div>
+                    </div>
+
+                </div>
+
+
+
+                <!-- PAINEL DE CONTROLE DE BOTÕES DO GABINETE -->
+
+                <div class="cabinet-controls">
+
+                    <div class="cabinet-dpad-guide">
+
+                        🎮 <b>DUPLO SUPORTE:</b> <span class="key-badge">TECLADO (Setas / WASD)</span> + <span class="key-badge">CONTROLE PC (D-Pad / Analógico)</span>
+
+                        <br>
+
+                        AÇÃO: <span class="key-badge">ESPAÇO / BOTÃO A</span> | PAUSE: <span class="key-badge">P / START</span> | RESET: <span class="key-badge">R / X</span>
+
+                        <br>
+
+                        <span id="gameInstructions" aria-live="polite" style="color: #ffee00; margin-top: 4px; display: inline-block;">
+
+                            Selecione um jogo e pressione START para começar.
+
+                        </span>
+
+                        <span class="controller-selection" id="controllerSelection" aria-live="polite">Menu: direcional navega, A seleciona, START inicia; em jogo: START abre Continuar/Trocar jogo; B volta; X reinicia; Y/△/R3 amplia a tela. Enter é ação nos jogos que aceitam essa tecla.</span>
+
+                        <span class="game-info-footer" id="gameInfoFooter" aria-live="polite" style="display: block; color: #a4b2c6; font-size: 11px; margin-top: 3px;"></span>
+
+                    </div>
+
+                    <div class="cabinet-actions">
+
+                        <button class="arcade-btn btn-primary" id="btnCabinetStart" aria-describedby="controllerSelection" disabled>START: ESCOLHA UM JOGO</button>
+
+                        <button class="arcade-btn" id="btnCabinetPause">⏸️ PAUSE</button>
+
+                        <button class="arcade-btn" id="btnCabinetRestart">🔄 RESET</button>
+
+                        <button class="arcade-btn" id="btnToggleCRT">📺 SCANLINES</button>
+
+                        <button class="arcade-btn" id="btnToggleAudio">🔊 SOM: ON</button>
+
+                        <button class="arcade-btn" id="btnFullscreen">TELA CHEIA</button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- COLUNA DA DIREITA: BIBLIOTECA DOS 339 JOGOS RETRÔ -->
+
+        <section class="library-column">
+
+            <div class="library-header">
+
+                <div class="library-title-row">
+
+                    <h2 class="library-title">BIBLIOTECA 339-IN-1</h2>
+
+                    <span class="led-counter" id="gamesCount" aria-live="polite">339 / 339</span>
+
+                </div>
+
+
+
+                <!-- BARRA DE BUSCA RÁPIDA -->
+
+                <div class="search-box">
+
+                    <span class="search-icon">🔍</span>
+
+                    <input type="text" id="gameSearch" class="search-input" aria-label="Buscar jogos por nome, ano ou estilo" placeholder="Buscar jogo por nome, ano ou estilo (ex: pac, atari, tiro)...">
+
+                </div>
+
+
+
+                <!-- ABAS DE FILTRO POR PLATAFORMA -->
+
+                <div class="filter-tabs" role="group" aria-label="Filtros da biblioteca">
+
+                    <button class="filter-btn active" data-filter="all">🌟 TODOS (339)</button>
+
+                    <button class="filter-btn" data-filter="arcade">🕹️ ARCADES 80s</button>
+
+                    <button class="filter-btn atari-tab" data-filter="atari">👾 ATARI 2600</button>
+
+                    <button class="filter-btn dos-tab" data-filter="dos">💾 MS-DOS</button>
+
+                    <button class="filter-btn" data-filter="puzzle">🧩 PUZZLES</button>
+
+                    <button class="filter-btn sness-tab" data-filter="sness">🎮 SNESS</button>
+
+                    <button class="filter-btn story-tab" data-filter="story">HIST&#211;RIAS RPG</button>
+
+                    <button class="filter-btn campaign-tab" data-filter="campaign">CAMPANHAS 10 FASES</button>
+
+                    <button class="filter-btn maker-tab" data-filter="custom">🎨 MEUS JOGOS</button>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- GRADE COM CARTUCHOS RETRÔ -->
+
+            <div class="games-grid" id="gamesGrid">
+
+                <!-- Cartuchos gerados dinamicamente via JavaScript -->
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+
+    <!-- MODAL: RETRO GAME MAKER STUDIO (CRIADOR DE JOGOS) -->
+
+    <div class="modal-overlay" id="makerModal">
+
+        <div class="maker-modal">
+
+            <div class="modal-header">
+
+                <h3 class="modal-title">🛠️ RETRO GAME MAKER STUDIO - CRIE SEU JOGO</h3>
+
+                <button class="modal-close" id="btnCloseMaker">✖</button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <!-- Coluna de Configuração de Regras -->
+
+                <div>
+
+                    <div class="maker-control-group">
+
+                        <label class="maker-label">NOME DO JOGO:</label>
+
+                        <input type="text" id="makerTitle" class="maker-input" value="Super Space Maze 2026">
+
+                    </div>
+
+
+
+                    <div class="maker-control-group">
+
+                        <label class="maker-label">ESTILO BASE (TEMPLATE):</label>
+
+                        <select id="makerTemplate" class="maker-select">
+
+                            <option value="pacman">Estilo Pac-Man (Labirinto & Fantasmas)</option>
+
+                            <option value="invaders">Estilo Space Invaders (Tiro Cósmico)</option>
+
+                            <option value="breakout">Estilo Breakout (Quebra-Blocos)</option>
+
+                            <option value="snake">Estilo Snake (Nibbles DOS)</option>
+
+                            <option value="asteroids">Estilo Asteroids (Física Espacial)</option>
+
+                            <option value="combat">Estilo Combat (Duelo de Tanques)</option>
+
+                            <option value="platformer">Estilo Plataforma Retrô</option>
+
+                        </select>
+
+                    </div>
+
+
+
+                    <div class="maker-control-group">
+
+                        <label class="maker-label">PALETA DE CORES RETRÔ:</label>
+
+                        <select id="makerPalette" class="maker-select">
+
+                            <option value="arcade">Arcade Neon (1980)</option>
+
+                            <option value="atari">Atari 2600 Clássico</option>
+
+                            <option value="cga">MS-DOS CGA (Ciano & Magenta)</option>
+
+                            <option value="matrix">Matrix CRT Verde Fosforescente</option>
+
+                            <option value="gameboy">Game Boy Monocromático</option>
+
+                        </select>
+
+                    </div>
+
+
+
+                    <div class="maker-control-group">
+
+                        <label class="maker-label">VELOCIDADE DO JOGO:</label>
+
+                        <select id="makerSpeed" class="maker-select">
+
+                            <option value="normal">Normal</option>
+
+                            <option value="fast">Rápida (Turbo)</option>
+
+                            <option value="slow">Lenta (Treinamento)</option>
+
+                        </select>
+
+                    </div>
+
+
+
+                    <div class="maker-control-group">
+
+                        <label class="maker-label">QUANTIDADE DE VIDAS:</label>
+
+                        <select id="makerLives" class="maker-select">
+
+                            <option value="3">3 Vidas</option>
+
+                            <option value="5">5 Vidas</option>
+
+                            <option value="9">9 Vidas (Modo Fácil)</option>
+
+                            <option value="1">1 Vida (Modo Hardcore)</option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- Coluna do Editor Visual de Mapa/Grid -->
+
+                <div class="grid-editor-container" id="makerGridEditor">
+
+                    <label class="maker-label" style="margin-bottom: 10px;">DESENHE SEU LABIRINTO / MAPA:</label>
+
+                    <p id="makerGridHelp" class="maker-grid-help" aria-live="polite">A grade personalizada é usada pelo template Pac-Man. Selecione esse template para editar o mapa.</p>
+
+                    <canvas id="makerGridCanvas" class="grid-canvas" width="320" height="240"></canvas>
+
+                    <div class="grid-tools">
+
+                        <button class="tool-btn active" data-tool="wall">🧱 PAREDE</button>
+
+                        <button class="tool-btn" data-tool="dot">🟡 ITEM/MOEDA</button>
+
+                        <button class="tool-btn" data-tool="enemy">👾 INIMIGO</button>
+
+                        <button class="tool-btn" data-tool="empty">⬛ APAGAR</button>
+
+                    </div>
+
+                    <p style="font-size: 8px; color: #887fa6; margin-top: 10px; text-align: center;">
+
+                        Clique ou arraste o mouse sobre o grid para desenhar as paredes e itens do seu jogo!
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button class="arcade-btn" onclick="document.getElementById('makerModal').classList.remove('open')">CANCELAR</button>
+
+                <button class="arcade-btn btn-maker" id="btnSaveMaker">💾 SALVAR & JOGAR AGORA</button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- SCRIPTS MODULARES DO CONSOLE -->
+
+    <script src="js/audio.js"></script>
+
+    <script src="js/games_catalog.js"></script>
+
+    <script src="js/games_catalog_extra.js"></script>
+
+    <script src="js/games_catalog_special.js"></script>
+
+    <script src="js/games_catalog_snes.js?v=20261029g"></script>
+
+    <script src="js/games_catalog_campaign.js"></script>
+
+    <script src="js/snes_games.js?v=20261029h"></script>
+
+    <script src="js/campaign_games.js"></script>
+
+    <script src="js/arcade_engine.js?v=20261029h"></script>
+
+    <script src="js/special_games.js"></script>
+    <script src="js/puzzle_games.js"></script>
+
+    <script src="js/narrative_data.js"></script>
+
+    <script src="js/narrative_games.js"></script>
+
+    <script src="js/maker.js?v=20261029h"></script>
+
+    <script src="js/app.js?v=20261029h"></script>
+
+</body>
+
+</html>
+
+
+

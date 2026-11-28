@@ -40,6 +40,10 @@ class ArcadeEngine {
         this.prevKeys = {};
         this.gamepadState = { connected: false, name: '' };
         this.gamepadPrevButtons = {};
+        // Estado bruto dos botões do controle (permite mapear botões
+        // individuais sem depender das teclas mescladas this.keys)
+        this.padButtons = {};
+        this.prevPadButtons = {};
 
         // Estado do jogo ativo
         this.state = {};
@@ -105,16 +109,31 @@ class ArcadeEngine {
             }
 
             const deadzone = 0.25;
-            const stickX = gp.axes[0] || 0;
-            const stickY = gp.axes[1] || 0;
-            const altStickX = gp.axes[4] || 0; // Suporte a controles DirectInput / Retro USB
-            const altStickY = gp.axes[5] || 0;
+            // Calibração de repouso por eixo: gatilhos/hats que já nascem em
+            // -1 (ou outro valor) não podem virar "esquerda/cima" permanentes.
+            const axisVals = [];
+            for (let i = 0; i < 6; i++) axisVals.push(Number.isFinite(gp.axes[i]) ? gp.axes[i] : 0);
+            if (!this.padAxisRest) this.padAxisRest = axisVals.slice();
+            if (!this.padAxisQuiet) this.padAxisQuiet = [0, 0, 0, 0, 0, 0];
+            for (let i = 0; i < 6; i++) {
+                this.padAxisQuiet[i] = Math.abs(axisVals[i]) < 0.03 ? this.padAxisQuiet[i] + 1 : 0;
+                if (this.padAxisQuiet[i] > 60) this.padAxisRest[i] = 0;
+            }
+            const dev = i => axisVals[i] - (this.padAxisRest[i] || 0);
+            const stickX = dev(0);
+            const stickY = dev(1);
+            const altStickX = dev(4); // Suporte a controles DirectInput / Retro USB
+            const altStickY = dev(5);
+            const dpadBtn = index => {
+                const b = gp.buttons[index];
+                return !!(b && (b.pressed || b.value > 0.4));
+            };
 
             // D-Pad padrão (12, 13, 14, 15) e Analógicos
-            up = (gp.buttons[12] && gp.buttons[12].pressed) || (stickY < -deadzone) || (altStickY < -deadzone);
-            down = (gp.buttons[13] && gp.buttons[13].pressed) || (stickY > deadzone) || (altStickY > deadzone);
-            left = (gp.buttons[14] && gp.buttons[14].pressed) || (stickX < -deadzone) || (altStickX < -deadzone);
-            right = (gp.buttons[15] && gp.buttons[15].pressed) || (stickX > deadzone) || (altStickX > deadzone);
+            up = dpadBtn(12) || (stickY < -deadzone) || (altStickY < -deadzone);
+            down = dpadBtn(13) || (stickY > deadzone) || (altStickY > deadzone);
+            left = dpadBtn(14) || (stickX < -deadzone) || (altStickX < -deadzone);
+            right = dpadBtn(15) || (stickX > deadzone) || (altStickX > deadzone);
 
             // Botões de Ação universais (0 a 7: A, B, X, Y, LB, RB, LT, RT / �S", �9, ��, ��)
             for (const b of [0, 4, 5, 6, 7]) {
@@ -125,7 +144,8 @@ class ArcadeEngine {
             }
 
             // Select
-            btnSelect = (gp.buttons[8] && gp.buttons[8].pressed); // Back / Select / Share
+            const selectBtn = gp.buttons[8];
+            btnSelect = !!(selectBtn && (selectBtn.pressed || selectBtn.value > 0.4)); // Back / Select / Share
 
             // Select para Inserir Moeda ou Reiniciar Jogo
             if (btnSelect && !this.gamepadPrevButtons['select']) {
@@ -152,6 +172,9 @@ class ArcadeEngine {
             this.gamepadState.connected = false;
             this.gamepadState.name = '';
             this.gamepadPrevButtons = {};
+            this.padButtons = {};
+            this.padAxisRest = null;
+            this.padAxisQuiet = null;
             this.updateGamepadBadge(false);
         }
 
@@ -165,6 +188,12 @@ class ArcadeEngine {
         const btnRB = buttonHeld(5); // Ombro Direito (RB / R1)
         const btnLT = buttonHeld(6); // Gatilho Esquerdo (LT / L2)
         const btnRT = buttonHeld(7); // Gatilho Direito (RT / R2)
+
+        this.padButtons = {
+            a: btnA, b: btnB, x: btnX, y: btnY,
+            lb: btnLB, rb: btnRB, lt: btnLT, rt: btnRT,
+            start: buttonHeld(9), select: buttonHeld(8)
+        };
 
         this.keys['ArrowUp'] = !!this.keyboardKeys['ArrowUp'] || !!this.keyboardKeys['KeyW'] || !!this.keyboardKeys['Numpad8'] || up;
         this.keys['ArrowDown'] = !!this.keyboardKeys['ArrowDown'] || !!this.keyboardKeys['KeyS'] || !!this.keyboardKeys['Numpad2'] || down;
@@ -187,6 +216,9 @@ class ArcadeEngine {
             if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
                 e.preventDefault();
             }
+            // Menu de pausa aberto: o jogo fica intocável. Nenhum atalho
+            // (R/X reiniciar, F tela cheia, P/Escape) pode agir por trás do menu.
+            if (window.retroApp && window.retroApp.pauseMenuOpen) return;
             this.keyboardKeys[e.code] = true;
             this.keys[e.code] = true;
             if (!e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) this.togglePause();
@@ -324,7 +356,9 @@ class ArcadeEngine {
         // Atualiza leitura unificada de Teclado e Gamepad
         this.pollGamepadInputs();
 
-        if (!this.paused && !this.gameOver) {
+        // Com o menu de pausa aberto a jogabilidade fica totalmente congelada.
+        const pauseMenuOpen = !!(window.retroApp && window.retroApp.pauseMenuOpen);
+        if (!this.paused && !this.gameOver && !pauseMenuOpen) {
             this.update(frameDt);
         }
 
@@ -332,6 +366,7 @@ class ArcadeEngine {
 
         // Atualiza estado de teclas anteriores
         this.prevKeys = { ...this.keys };
+        this.prevPadButtons = { ...this.padButtons };
 
         this.animFrame = requestAnimationFrame(this.loop);
     }

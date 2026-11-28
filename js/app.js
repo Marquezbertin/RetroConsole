@@ -321,6 +321,9 @@ class RetroConsoleApp {
     }
 
     selectGame(game) {
+        // Iniciar outra seleção com o menu de pausa aberto fecha o menu:
+        // senão o overlay ficaria por cima do jogo recém-carregado.
+        if (this.pauseMenuOpen) this.closePauseMenu();
         // Escolher um cartucho diferente encerra a sessão anterior para que o
         // attract screen não seja sobrescrito pelo render do jogo pausado.
         if (this.engine.currentGame && this.engine.currentGame.id !== game.id) {
@@ -436,6 +439,7 @@ class RetroConsoleApp {
     startSelectedGame() {
         const game = this.selectedGame;
         if (!game) return;
+        if (this.pauseMenuOpen) this.closePauseMenu();
         if (this.engine.currentGame?.id === game.id && !this.engine.gameOver) {
             this.engine.paused = false;
             this.menuActive = false;
@@ -474,103 +478,138 @@ class RetroConsoleApp {
     // Gerenciador de Gamepad no Menu / Console
     pollGamepad() {
         const poll = () => {
-            const pads = typeof navigator.getGamepads === 'function' ? navigator.getGamepads() : [];
-            const pad = Array.from(pads || []).find(gamepad => gamepad && gamepad.connected);
-            if (pad) {
-                const button = index => !!(pad.buttons[index] && pad.buttons[index].pressed);
-                const axisX = pad.axes[0] || pad.axes[4] || 0;
-                const axisY = pad.axes[1] || pad.axes[5] || 0;
-                const directions = {
-                    left: button(14) || axisX < -0.55,
-                    right: button(15) || axisX > 0.55,
-                    up: button(12) || axisY < -0.55,
-                    down: button(13) || axisY > 0.55
-                };
-
-                const menuWasActive = this.menuActive;
-                const pauseMenuWasOpen = this.pauseMenuOpen;
-                if (!this.pauseMenuOpen && !this.menuActive && this.engine.paused && this.engine.currentGame) {
-                    this.openPauseMenu();
-                }
-                const justPressed = (key, pressed) => pressed && !this.gamepadUIState[key];
-
-                // START abre a pergunta diretamente, sem alternar o estado de
-                // pausa em dois loops independentes do controle.
-                if (!this.pauseMenuOpen && !this.menuActive && this.engine.currentGame && justPressed('start', button(9))) {
-                    this.openPauseMenu();
-                }
-
-                if (this.pauseMenuOpen) {
-                    const direction = directions.up || directions.left ? -1 : directions.down || directions.right ? 1 : 0;
-                    if (pauseMenuWasOpen) {
-                        // Navegação por borda (edge-trigger): segurar o direcional
-                        // não alterna várias vezes entre as duas opções, o que
-                        // fazia o botão A confirmar "Continuar" sem querer.
-                        if (!this.pauseMenuDirectionLocked && direction && direction !== this.gamepadUIState.pauseNav) {
-                            this.movePauseMenuSelection(direction);
-                        }
-                        this.pauseMenuDirectionLocked = false;
-                    }
-                    if (pauseMenuWasOpen && justPressed('confirm', button(0))) this.choosePauseMenuOption();
-                    if (pauseMenuWasOpen && (justPressed('back', button(1)) || justPressed('start', button(9)))) this.resumeFromPauseMenu();
-                    if (pauseMenuWasOpen && justPressed('reset', button(2))) {
-                        this.closePauseMenu();
-                        this.engine.restart();
-                    }
-                    const theaterPressed = button(3) || button(10);
-                    if (pauseMenuWasOpen && justPressed('theater', theaterPressed)) this.toggleTheaterMode();
-                    this.gamepadUIState = {
-                        confirm: button(0), back: button(1), reset: button(2), theater: theaterPressed,
-                        previousFilter: button(4), nextFilter: button(5), start: button(9), pauseNav: direction
-                    };
-                    requestAnimationFrame(poll);
-                    return;
-                }
-
-                if (!this.menuActive && this.engine.paused) {
-                    this.menuActive = true;
-                    this.selectedGame = this.engine.currentGame;
-                    this.syncTheaterLayout();
-                    const startBtn = document.getElementById('btnCabinetStart');
-                    if (startBtn) startBtn.textContent = `START: ${this.engine.currentGame?.title || 'ESCOLHA UM JOGO'}`;
-                }
-                if (this.menuActive && performance.now() >= this.gamepadMoveAt) {
-                    const direction = directions.up || directions.left ? -1 : directions.down || directions.right ? 1 : 0;
-                    if (direction) {
-                        this.moveControllerSelection(direction);
-                        this.gamepadMoveAt = performance.now() + 180;
-                    }
-                }
-
-                if (this.menuActive && justPressed('confirm', button(0))) {
-                    const game = this.visibleGames[this.controllerIndex];
-                    if (game) this.selectGame(game);
-                }
-                if (this.menuActive && justPressed('back', button(1))) {
-                    if (this.engine.currentGame) this.returnToCurrentGame();
-                }
-                if (this.menuActive && justPressed('previousFilter', button(4))) this.cycleGameFilter(-1);
-                if (this.menuActive && justPressed('nextFilter', button(5))) this.cycleGameFilter(1);
-                if (menuWasActive && this.menuActive && justPressed('start', button(9))) this.startSelectedGame();
-                if (justPressed('reset', button(2))) this.engine.restart();
-                const theaterPressed = button(3) || button(10);
-                if (justPressed('theater', theaterPressed)) this.toggleTheaterMode();
-
-                this.gamepadUIState = {
-                    confirm: button(0), back: button(1), reset: button(2), theater: theaterPressed,
-                    previousFilter: button(4), nextFilter: button(5), start: button(9)
-                };
-            } else {
-                if (!this.pauseMenuOpen && !this.menuActive && this.engine.paused && this.engine.currentGame) {
-                    this.menuActive = true;
-                    this.selectedGame = this.engine.currentGame;
-                    this.syncTheaterLayout();
-                }
-                this.gamepadUIState = {};
+            // O loop de interface nunca pode morrer: qualquer erro de leitura
+            // do controle é capturado e o loop continua no quadro seguinte.
+            try {
+                this.pollGamepadFrame();
+            } catch (error) {
+                console.warn('Falha ao ler o controle:', error);
             }
             requestAnimationFrame(poll);
         };
         requestAnimationFrame(poll);
+    }
+
+    pollGamepadFrame() {
+        const pads = typeof navigator.getGamepads === 'function' ? navigator.getGamepads() : [];
+        const pad = Array.from(pads || []).find(gamepad => gamepad && gamepad.connected);
+        if (pad) {
+            // Mesmo critério do motor: botões analógicos valem por `value` também.
+            const button = index => {
+                const b = pad.buttons[index];
+                return !!(b && (b.pressed || b.value > 0.4));
+            };
+            // Eixos calibrados por eixo: um eixo com valor de repouso próprio
+            // (gatilhos analógicos em -1, hat em outro valor) não pode ser
+            // confundido com direção. O repouso é aprendido na primeira leitura
+            // e zerado assim que o eixo fica realmente centralizado.
+            const axes = [];
+            for (let i = 0; i < 6; i++) axes.push(Number.isFinite(pad.axes[i]) ? pad.axes[i] : 0);
+            if (!this.padAxisRest) this.padAxisRest = axes.slice();
+            if (!this.padAxisQuiet) this.padAxisQuiet = [0, 0, 0, 0, 0, 0];
+            for (let i = 0; i < 6; i++) {
+                this.padAxisQuiet[i] = Math.abs(axes[i]) < 0.04 ? this.padAxisQuiet[i] + 1 : 0;
+                if (this.padAxisQuiet[i] > 45) this.padAxisRest[i] = 0;
+            }
+            const dev = i => axes[i] - (this.padAxisRest[i] || 0);
+            // Navegação de menus usa D-Pad + analógico ESQUERDO. O analógico
+            // direito fica de fora: em controles DirectInput ele nasce com
+            // valor de repouso próprio e travava a seleção do menu de pausa.
+            const axisX = dev(0);
+            const axisY = dev(1);
+            const deadzone = 0.45;
+            const directions = {
+                left: button(14) || axisX < -deadzone,
+                right: button(15) || axisX > deadzone,
+                up: button(12) || axisY < -deadzone,
+                down: button(13) || axisY > deadzone
+            };
+            this.pollGamepadUI(pad, button, directions);
+        } else {
+            if (!this.pauseMenuOpen && !this.menuActive && this.engine.paused && this.engine.currentGame) {
+                this.menuActive = true;
+                this.selectedGame = this.engine.currentGame;
+                this.syncTheaterLayout();
+            }
+            this.padAxisRest = null;
+            this.padAxisQuiet = null;
+            this.gamepadUIState = {};
+        }
+    }
+
+    pollGamepadUI(pad, button, directions) {
+        const menuWasActive = this.menuActive;
+        const pauseMenuWasOpen = this.pauseMenuOpen;
+        if (!this.pauseMenuOpen && !this.menuActive && this.engine.paused && this.engine.currentGame) {
+            this.openPauseMenu();
+        }
+        const justPressed = (key, pressed) => pressed && !this.gamepadUIState[key];
+
+        // START abre o menu de pausa diretamente, sem alternar o estado de
+        // pausa em dois loops independentes do controle.
+        if (!this.pauseMenuOpen && !this.menuActive && this.engine.currentGame && justPressed('start', button(9))) {
+            this.openPauseMenu();
+        }
+
+        if (this.pauseMenuOpen) {
+            const direction = directions.up || directions.left ? -1 : directions.down || directions.right ? 1 : 0;
+            if (pauseMenuWasOpen) {
+                // Navegação por borda (edge-trigger): segurar o direcional não
+                // alterna várias vezes entre as opções. A primeira navegação
+                // espera o direcional ser solto (evita pular opção ao pausar).
+                if (direction === 0) this.pauseMenuDirectionLocked = false;
+                if (!this.pauseMenuDirectionLocked && direction && direction !== this.gamepadUIState.pauseNav) {
+                    this.movePauseMenuSelection(direction);
+                }
+            }
+            if (pauseMenuWasOpen && justPressed('confirm', button(0))) this.choosePauseMenuOption();
+            if (pauseMenuWasOpen && (justPressed('back', button(1)) || justPressed('start', button(9)))) this.resumeFromPauseMenu();
+            if (pauseMenuWasOpen && justPressed('reset', button(2))) {
+                this.closePauseMenu();
+                this.engine.restart();
+            }
+            const theaterPressed = button(3) || button(10);
+            if (pauseMenuWasOpen && justPressed('theater', theaterPressed)) this.toggleTheaterMode();
+            this.gamepadUIState = {
+                confirm: button(0), back: button(1), reset: button(2), theater: theaterPressed,
+                previousFilter: button(4), nextFilter: button(5), start: button(9), pauseNav: direction
+            };
+            return;
+        }
+
+        if (!this.menuActive && this.engine.paused) {
+            this.menuActive = true;
+            this.selectedGame = this.engine.currentGame;
+            this.syncTheaterLayout();
+            const startBtn = document.getElementById('btnCabinetStart');
+            if (startBtn) startBtn.textContent = `START: ${this.engine.currentGame?.title || 'ESCOLHA UM JOGO'}`;
+        }
+        if (this.menuActive && performance.now() >= this.gamepadMoveAt) {
+            const direction = directions.up || directions.left ? -1 : directions.down || directions.right ? 1 : 0;
+            if (direction) {
+                this.moveControllerSelection(direction);
+                this.gamepadMoveAt = performance.now() + 180;
+            }
+        }
+
+        if (this.menuActive && justPressed('confirm', button(0))) {
+            const game = this.visibleGames[this.controllerIndex];
+            if (game) this.selectGame(game);
+        }
+        if (this.menuActive && justPressed('back', button(1))) {
+            if (this.engine.currentGame) this.returnToCurrentGame();
+        }
+        if (this.menuActive && justPressed('previousFilter', button(4))) this.cycleGameFilter(-1);
+        if (this.menuActive && justPressed('nextFilter', button(5))) this.cycleGameFilter(1);
+        if (menuWasActive && this.menuActive && justPressed('start', button(9))) this.startSelectedGame();
+        if (justPressed('reset', button(2))) this.engine.restart();
+        const theaterPressed = button(3) || button(10);
+        if (justPressed('theater', theaterPressed)) this.toggleTheaterMode();
+
+        this.gamepadUIState = {
+            confirm: button(0), back: button(1), reset: button(2), theater: theaterPressed,
+            previousFilter: button(4), nextFilter: button(5), start: button(9)
+        };
     }
 
     moveControllerSelection(direction) {

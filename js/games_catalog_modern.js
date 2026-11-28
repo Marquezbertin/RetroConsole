@@ -63,6 +63,54 @@ const RETRO_MODERN_GAMES = [
         description: "Pilote uma sonda científica com gravidade real de múltiplos corpos e buracos negros. Use a trajetória holográfica e manobras de estilingue gravitacional para recolher relíquias.",
         instructions: "Teclado: Esquerda/Direita gira, Cima/ESPAÇO ativa empuxo | Controle: D-Pad/Analógico rotaciona, Botão A/Gatilho empuxo. Use a gravidade para estilingue orbital.",
         color: "#ffaa00"
+    },
+    {
+        id: "modern_soccer",
+        title: "Pro Soccer 2026: Tactical Arena",
+        year: 2026,
+        platform: "modern",
+        genre: "Futebol Tático / Física Realista",
+        engineType: "modern_soccer",
+        badge: "MODERN PRO",
+        description: "Futebol profissional com física 3D de bola (quique, altura e curva), movimentação tática de elenco, chutes colocados e goleiros com defesas acrobáticas.",
+        instructions: "Teclado: Setas/WASD correm; ESPAÇO/Z: Passe curto / Troca de jogador; X: Chute potente / Desarme; C: Lançamento alto | Controle: D-Pad/Analógico corre; Botão A: Passe; Botão X: Chute; Botão B: Lançamento; RT: Pique.",
+        color: "#00e676"
+    },
+    {
+        id: "modern_volley",
+        title: "Volley Pro Champions: Spike & Dig",
+        year: 2026,
+        platform: "modern",
+        genre: "Voleibol Pro / Sistema 3 Toques",
+        engineType: "modern_volley",
+        badge: "MODERN PRO",
+        description: "Voleibol de alta precisão com a regra oficial dos 3 toques: manchete de recepção, levantamento em arco parabólico e cortadas fulminantes com bloqueio adversário.",
+        instructions: "Teclado: Setas/WASD posicionam atleta no círculo da bola; ESPAÇO/Z: Manchete/Levantamento; X: Salto e Cortada (Spike); C: Bloqueio na rede | Controle: D-Pad move; Botão A: Recepção; Botão X: Cortada; Botão B: Bloqueio.",
+        color: "#ff9100"
+    },
+    {
+        id: "modern_basket",
+        title: "Slam Dunk Pro: Street & Arena",
+        year: 2026,
+        platform: "modern",
+        genre: "Basquete Pro / Shot Meter 2K",
+        engineType: "modern_basket",
+        badge: "MODERN PRO",
+        description: "Basquete moderno com mecânica de Shot Meter: acerte o Green Release no topo do salto, execute crossovers ágeis, tocos defensivos e enterradas espetaculares.",
+        instructions: "Teclado: Setas/WASD driblam; Segure ESPAÇO/Z e solte no topo para Arremessar (Shot Meter); X: Crossover / Roubo de bola; C: Pular para Bloqueio / Toco | Controle: Analógico dribla; Botão X/A: Arremesso; Botão B: Crossover; Botão Y: Toco.",
+        color: "#ff3d00"
+    },
+    {
+        id: "modern_adventure",
+        title: "Aethelgard: The Lost Kingdom",
+        year: 2026,
+        platform: "modern",
+        genre: "Action-RPG / Aventura Épica",
+        engineType: "modern_adventure",
+        badge: "MODERN PRO",
+        description: "Aventura e RPG de ação de alto calibre. Combate fluido com combos de espada, esquiva tática (dodge roll), sistema de parry com escudo e chefes com telegrafia de ataques.",
+        instructions: "Teclado: Setas/WASD movem; ESPAÇO/Z: Ataque com Espada (combo); X: Esquiva / Rolamento evasivo; C: Bloqueio / Parry com Escudo | Controle: Analógico move; Botão A: Ataque; Botão B: Esquiva; Botão X/LB: Escudo / Parry.",
+        color: "#e040fb"
     }
 ];
 

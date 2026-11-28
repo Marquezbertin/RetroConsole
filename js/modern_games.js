@@ -25,6 +25,10 @@ class RetroModernGames {
             case 'modern_hack': this.initHack(); break;
             case 'modern_stealth': this.initStealth(); break;
             case 'modern_gravity': this.initGravity(); break;
+            case 'modern_soccer': this.initSoccer(); break;
+            case 'modern_volley': this.initVolley(); break;
+            case 'modern_basket': this.initBasket(); break;
+            case 'modern_adventure': this.initAdventure(); break;
             default: this.initChrono(); break;
         }
     }
@@ -1147,6 +1151,989 @@ class RetroModernGames {
     }
 
     /* --------------------------------------------------------------------------
+       6. PRO SOCCER 2026: TACTICAL ARENA (FUTEBOL TÁTICO / FÍSICA REALISTA)
+       -------------------------------------------------------------------------- */
+    initSoccer() {
+        this.state = {
+            ball: { x: 320, y: 240, z: 0, vx: 0, vy: 0, vz: 0, radius: 5, owner: null },
+            field: { left: 40, right: 600, top: 60, bottom: 440, goalTop: 200, goalBottom: 300 },
+            scorePlayer: 0,
+            scoreRival: 0,
+            matchTime: 0,
+            shotPower: 0,
+            isChargingShot: false,
+            controlledPlayer: 2,
+            goalCelebration: 0,
+            players: [
+                // Time Jogador (Azul Neon) - 1 Goleiro, 2 Defensores, 2 Atacantes
+                { x: 70, y: 250, vx: 0, vy: 0, role: 'gk', team: 'player', num: 1, base: { x: 70, y: 250 } },
+                { x: 190, y: 150, vx: 0, vy: 0, role: 'def', team: 'player', num: 3, base: { x: 190, y: 150 } },
+                { x: 190, y: 350, vx: 0, vy: 0, role: 'def', team: 'player', num: 4, base: { x: 190, y: 350 } },
+                { x: 300, y: 210, vx: 0, vy: 0, role: 'att', team: 'player', num: 10, base: { x: 300, y: 210 } },
+                { x: 300, y: 290, vx: 0, vy: 0, role: 'att', team: 'player', num: 9, base: { x: 300, y: 290 } },
+
+                // Time Rival (Vermelho/Dourado) - 1 Goleiro, 2 Defensores, 2 Atacantes
+                { x: 570, y: 250, vx: 0, vy: 0, role: 'gk', team: 'rival', num: 1, base: { x: 570, y: 250 } },
+                { x: 450, y: 150, vx: 0, vy: 0, role: 'def', team: 'rival', num: 2, base: { x: 450, y: 150 } },
+                { x: 450, y: 350, vx: 0, vy: 0, role: 'def', team: 'rival', num: 5, base: { x: 450, y: 350 } },
+                { x: 340, y: 210, vx: 0, vy: 0, role: 'att', team: 'rival', num: 7, base: { x: 340, y: 210 } },
+                { x: 340, y: 290, vx: 0, vy: 0, role: 'att', team: 'rival', num: 11, base: { x: 340, y: 290 } }
+            ]
+        };
+    }
+
+    updateSoccer(dt) {
+        const s = this.state;
+        const b = s.ball;
+        const f = s.field;
+        const keys = this.engine.keys;
+        const prev = this.engine.prevKeys;
+
+        s.matchTime += dt * 30; // Tempo de partida
+        if (s.goalCelebration > 0) {
+            s.goalCelebration -= dt;
+            if (s.goalCelebration <= 0) {
+                // Reinicia bola no centro
+                b.x = 320; b.y = 240; b.z = 0; b.vx = 0; b.vy = 0; b.vz = 0; b.owner = null;
+            }
+            return;
+        }
+
+        // Física 3D da bola com gravidade, quique e atrito de grama
+        b.vz -= 440 * dt;
+        b.z += b.vz * dt;
+        if (b.z <= 0) {
+            b.z = 0;
+            if (Math.abs(b.vz) > 50) {
+                b.vz = -b.vz * 0.52;
+                if (window.retroAudio) window.retroAudio.playHit(300);
+            } else {
+                b.vz = 0;
+            }
+            b.vx *= 0.94;
+            b.vy *= 0.94;
+        }
+
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+
+        // Limites das quatro linhas do campo
+        if (b.y < f.top) { b.y = f.top; b.vy = -b.vy * 0.6; }
+        if (b.y > f.bottom) { b.y = f.bottom; b.vy = -b.vy * 0.6; }
+
+        // Checagem de Gol nas traves
+        if (b.y >= f.goalTop && b.y <= f.goalBottom) {
+            if (b.x > f.right && b.x < f.right + 25) {
+                // GOL DO JOGADOR!
+                s.scorePlayer++;
+                s.goalCelebration = 2.5;
+                this.addScreenShake(10);
+                this.createExplosion(b.x, b.y, '#00e676', 30, 180);
+                this.engine.addScore(1000);
+                if (window.retroAudio) window.retroAudio.playPowerup();
+            } else if (b.x < f.left && b.x > f.left - 25) {
+                // Gol do rival
+                s.scoreRival++;
+                s.goalCelebration = 2.5;
+                this.addScreenShake(8);
+                this.createExplosion(b.x, b.y, '#ff1744', 25, 160);
+                if (window.retroAudio) window.retroAudio.playGameOver();
+            }
+        } else {
+            if (b.x < f.left) { b.x = f.left; b.vx = -b.vx * 0.6; }
+            if (b.x > f.right) { b.x = f.right; b.vx = -b.vx * 0.6; }
+        }
+
+        // Encontra atleta mais próximo da bola para o jogador controlar
+        let bestDist = Infinity;
+        let bestIdx = s.controlledPlayer;
+        s.players.forEach((p, idx) => {
+            if (p.team === 'player' && p.role !== 'gk') {
+                const d = Math.hypot(p.x - b.x, p.y - b.y);
+                if (d < bestDist) {
+                    bestDist = d;
+                    bestIdx = idx;
+                }
+            }
+        });
+        s.controlledPlayer = bestIdx;
+        const curPlayer = s.players[s.controlledPlayer];
+
+        // Movimento do atleta controlado pelo usuário
+        let mx = 0, my = 0;
+        if (keys['ArrowLeft'] || keys['KeyA']) mx -= 1;
+        if (keys['ArrowRight'] || keys['KeyD']) mx += 1;
+        if (keys['ArrowUp'] || keys['KeyW']) my -= 1;
+        if (keys['ArrowDown'] || keys['KeyS']) my += 1;
+
+        const isSprinting = !!(keys['ShiftLeft'] || keys['KeyV']);
+        const speed = isSprinting ? 180 : 130;
+
+        curPlayer.vx = mx * speed;
+        curPlayer.vy = my * speed;
+        curPlayer.x += curPlayer.vx * dt;
+        curPlayer.y += curPlayer.vy * dt;
+
+        // Condução de bola / Drible
+        const distBall = Math.hypot(curPlayer.x - b.x, curPlayer.y - b.y);
+        if (distBall < 18 && b.z < 16) {
+            b.owner = curPlayer;
+            b.x = curPlayer.x + (mx !== 0 || my !== 0 ? mx * 12 : 12);
+            b.y = curPlayer.y + (mx !== 0 || my !== 0 ? my * 12 : 0);
+            b.vx = curPlayer.vx;
+            b.vy = curPlayer.vy;
+        }
+
+        // Chute a gol / Barra de Força (X ou Botão X)
+        if (keys['KeyX']) {
+            s.isChargingShot = true;
+            s.shotPower = Math.min(100, s.shotPower + dt * 140);
+        } else if (s.isChargingShot) {
+            // Dispara o chute potente em direção ao gol rival
+            s.isChargingShot = false;
+            const shootForce = 250 + (s.shotPower / 100) * 380;
+            const targetY = f.goalTop + Math.random() * (f.goalBottom - f.goalTop);
+            const angle = Math.atan2(targetY - b.y, (f.right + 10) - b.x);
+            b.vx = Math.cos(angle) * shootForce;
+            b.vy = Math.sin(angle) * shootForce;
+            b.vz = 80 + (s.shotPower / 100) * 160;
+            b.owner = null;
+            s.shotPower = 0;
+            this.addScreenShake(4);
+            if (window.retroAudio) window.retroAudio.playHit(520);
+        }
+
+        // Passe curto (Espaço/Z ou Botão A)
+        if ((keys['Space'] && !prev['Space']) || (keys['KeyZ'] && !prev['KeyZ'])) {
+            // Encontra companheiro livre
+            let bestPassTarget = null;
+            let passDist = Infinity;
+            s.players.forEach((p) => {
+                if (p.team === 'player' && p !== curPlayer && p.role !== 'gk' && p.x > curPlayer.x - 40) {
+                    const d = Math.hypot(p.x - curPlayer.x, p.y - curPlayer.y);
+                    if (d < passDist) { passDist = d; bestPassTarget = p; }
+                }
+            });
+
+            if (bestPassTarget && distBall < 25) {
+                const angle = Math.atan2(bestPassTarget.y - b.y, bestPassTarget.x - b.x);
+                b.vx = Math.cos(angle) * 320;
+                b.vy = Math.sin(angle) * 320;
+                b.vz = 30;
+                b.owner = null;
+                if (window.retroAudio) window.retroAudio.playHit(440);
+            }
+        }
+
+        // IA Tática de todos os outros atletas (posicionamento e marcação)
+        s.players.forEach((p, idx) => {
+            if (idx === s.controlledPlayer) return;
+
+            if (p.team === 'player') {
+                if (p.role === 'gk') {
+                    // Goleiro acompanha altura da bola
+                    p.y += (Math.max(f.goalTop + 15, Math.min(f.goalBottom - 15, b.y)) - p.y) * 4 * dt;
+                    if (Math.hypot(p.x - b.x, p.y - b.y) < 22 && b.z < 25) {
+                        b.vx = 220; b.vy = (Math.random() - 0.5) * 100; b.vz = 80; b.owner = null;
+                    }
+                } else {
+                    // Mantém postura em relação à bola e campo
+                    const targetX = p.base.x + (b.x - 320) * 0.4;
+                    const targetY = p.base.y + (b.y - 240) * 0.3;
+                    p.x += (targetX - p.x) * 2 * dt;
+                    p.y += (targetY - p.y) * 2 * dt;
+                }
+            } else {
+                // Time Rival
+                if (p.role === 'gk') {
+                    p.y += (Math.max(f.goalTop + 15, Math.min(f.goalBottom - 15, b.y)) - p.y) * 4 * dt;
+                    if (Math.hypot(p.x - b.x, p.y - b.y) < 22 && b.z < 25) {
+                        b.vx = -220; b.vy = (Math.random() - 0.5) * 100; b.vz = 80; b.owner = null;
+                    }
+                } else {
+                    // O rival mais próximo persegue a bola
+                    const distToBall = Math.hypot(p.x - b.x, p.y - b.y);
+                    if (distToBall < 140) {
+                        const angle = Math.atan2(b.y - p.y, b.x - p.x);
+                        p.x += Math.cos(angle) * 105 * dt;
+                        p.y += Math.sin(angle) * 105 * dt;
+
+                        if (distToBall < 18 && b.z < 16) {
+                            // Rival desarma ou chuta em direção ao gol do jogador
+                            const shootAngle = Math.atan2((f.goalTop + 50) - p.y, (f.left - 10) - p.x);
+                            b.vx = Math.cos(shootAngle) * 300;
+                            b.vy = Math.sin(shootAngle) * 300;
+                            b.vz = 70;
+                            b.owner = null;
+                            if (window.retroAudio) window.retroAudio.playHit(380);
+                        }
+                    } else {
+                        p.x += (p.base.x + (b.x - 320) * 0.3 - p.x) * 1.5 * dt;
+                        p.y += (p.base.y + (b.y - 240) * 0.3 - p.y) * 1.5 * dt;
+                    }
+                }
+            }
+        });
+    }
+
+    renderSoccer() {
+        const c = this.ctx;
+        const s = this.state;
+        const f = s.field;
+        const b = s.ball;
+
+        // Gramado com faixas cortadas realistas
+        c.fillStyle = '#1c7430';
+        c.fillRect(0, 0, 640, 480);
+
+        const stripeWidth = 56;
+        c.fillStyle = '#218838';
+        for (let x = f.left; x < f.right; x += stripeWidth * 2) {
+            c.fillRect(x, f.top, stripeWidth, f.bottom - f.top);
+        }
+
+        // Linhas de campo brancas
+        c.strokeStyle = '#ffffff';
+        c.lineWidth = 2;
+        c.strokeRect(f.left, f.top, f.right - f.left, f.bottom - f.top);
+
+        // Linha central e Círculo central
+        c.beginPath();
+        c.moveTo(320, f.top); c.lineTo(320, f.bottom);
+        c.stroke();
+        c.beginPath(); c.arc(320, 240, 50, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = '#fff'; c.beginPath(); c.arc(320, 240, 3, 0, Math.PI * 2); c.fill();
+
+        // Grandes Áreas
+        c.strokeRect(f.left, 160, 80, 160);
+        c.strokeRect(f.right - 80, 160, 80, 160);
+
+        // Traves e redes
+        c.fillStyle = 'rgba(255,255,255,0.2)';
+        c.fillRect(f.left - 20, f.goalTop, 20, f.goalBottom - f.goalTop);
+        c.fillRect(f.right, f.goalTop, 20, f.goalBottom - f.goalTop);
+        c.strokeRect(f.left - 20, f.goalTop, 20, f.goalBottom - f.goalTop);
+        c.strokeRect(f.right, f.goalTop, 20, f.goalBottom - f.goalTop);
+
+        // Atletas em campo
+        s.players.forEach((p, idx) => {
+            // Sombra do atleta
+            c.fillStyle = 'rgba(0,0,0,0.3)';
+            c.beginPath(); c.ellipse(p.x, p.y + 10, 8, 4, 0, 0, Math.PI * 2); c.fill();
+
+            // Uniforme
+            c.fillStyle = p.team === 'player' ? (p.role === 'gk' ? '#ffee00' : '#00f0ff') : (p.role === 'gk' ? '#ffaa00' : '#ff1744');
+            c.beginPath(); c.arc(p.x, p.y, 9, 0, Math.PI * 2); c.fill();
+
+            // Cabeça
+            c.fillStyle = '#ffd1a4';
+            c.beginPath(); c.arc(p.x, p.y - 4, 5, 0, Math.PI * 2); c.fill();
+
+            // Indicador de atleta controlado pelo jogador
+            if (idx === s.controlledPlayer) {
+                c.fillStyle = '#ffee00';
+                c.beginPath();
+                c.moveTo(p.x, p.y - 20);
+                c.lineTo(p.x - 5, p.y - 28);
+                c.lineTo(p.x + 5, p.y - 28);
+                c.closePath();
+                c.fill();
+            }
+        });
+
+        // Sombra da bola no chão (diminui e fica mais suave conforme a bola sobe)
+        const shadowRadius = Math.max(2, b.radius - b.z * 0.05);
+        c.fillStyle = 'rgba(0, 0, 0, 0.4)';
+        c.beginPath();
+        c.ellipse(b.x, b.y, shadowRadius + 2, shadowRadius, 0, 0, Math.PI * 2);
+        c.fill();
+
+        // Bola 3D com brilho
+        c.fillStyle = '#ffffff';
+        c.beginPath();
+        c.arc(b.x, b.y - b.z, b.radius, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = '#000000';
+        c.beginPath();
+        c.arc(b.x, b.y - b.z, 2, 0, Math.PI * 2);
+        c.fill();
+
+        // Barra de Força de Chute
+        if (s.isChargingShot) {
+            const curP = s.players[s.controlledPlayer];
+            c.fillStyle = 'rgba(0,0,0,0.7)';
+            c.fillRect(curP.x - 20, curP.y - 34, 40, 6);
+            c.fillStyle = s.shotPower > 80 ? '#ff1744' : '#00e676';
+            c.fillRect(curP.x - 20, curP.y - 34, 40 * (s.shotPower / 100), 6);
+        }
+
+        // Placar e HUD Superior
+        c.fillStyle = 'rgba(6, 7, 20, 0.88)';
+        c.fillRect(0, 0, 640, 36);
+        c.fillStyle = '#00f0ff';
+        c.font = 'bold 13px Consolas, monospace';
+        c.fillText(`PRO SOCCER // BRASIL [ ${s.scorePlayer} ] x [ ${s.scoreRival} ] RIVAL // ${(Math.floor(s.matchTime) % 90)}:00`, 20, 23);
+
+        if (s.goalCelebration > 0) {
+            c.fillStyle = '#ffee00';
+            c.font = 'bold 36px Consolas, monospace';
+            c.textAlign = 'center';
+            c.fillText('GOOOOOOOOOOL!', 320, 220);
+            c.textAlign = 'left';
+        }
+    }
+
+    /* --------------------------------------------------------------------------
+       7. VOLLEY PRO CHAMPIONS: SPIKE & DIG (VOLEIBOL PRO / SISTEMA 3 TOQUES)
+       -------------------------------------------------------------------------- */
+    initVolley() {
+        this.state = {
+            ball: { x: 180, y: 240, z: 120, vx: 120, vy: 0, vz: 50, radius: 6 },
+            player1: { x: 160, y: 240, vx: 0, vy: 0, speed: 180, jumping: 0 },
+            player2: { x: 260, y: 240, vx: 0, vy: 0, role: 'setter' },
+            rivals: [
+                { x: 420, y: 240, vx: 0, vy: 0 },
+                { x: 500, y: 240, vx: 0, vy: 0 }
+            ],
+            touches: 0,
+            scorePlayer: 0,
+            scoreRival: 0,
+            spikeTimer: 0,
+            spikeCharged: 0,
+            rally: 0
+        };
+    }
+
+    updateVolley(dt) {
+        const s = this.state;
+        const b = s.ball;
+        const p = s.player1;
+        const keys = this.engine.keys;
+
+        // Gravidade e Física parabólica da bola de vôlei
+        b.vz -= 340 * dt;
+        b.z += b.vz * dt;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+
+        // Movimentação do atleta controlado
+        let mx = 0, my = 0;
+        if (keys['ArrowLeft'] || keys['KeyA']) mx -= 1;
+        if (keys['ArrowRight'] || keys['KeyD']) mx += 1;
+        if (keys['ArrowUp'] || keys['KeyW']) my -= 1;
+        if (keys['ArrowDown'] || keys['KeyS']) my += 1;
+
+        p.x += mx * p.speed * dt;
+        p.y += my * p.speed * dt;
+        p.x = Math.max(50, Math.min(300, p.x)); // Lado esquerdo da rede
+        p.y = Math.max(80, Math.min(420, p.y));
+
+        if (p.jumping > 0) p.jumping = Math.max(0, p.jumping - dt);
+
+        // Rede no centro (X = 320)
+        if (Math.abs(b.x - 320) < 10 && b.z < 85) {
+            b.vx = -b.vx * 0.4;
+            this.addScreenShake(3);
+            if (window.retroAudio) window.retroAudio.playHit(260);
+        }
+
+        // Toque / Manchete do jogador ao entrar na sombra da bola
+        const distToShadow = Math.hypot(p.x - b.x, p.y - b.y);
+        if (distToShadow < 28 && b.z < 45 && b.z > 0 && b.vx < 0) {
+            // Se apertar Cortada/Salto (X ou Botão X) perto da rede
+            if (keys['KeyX'] && p.x > 220) {
+                p.jumping = 0.5;
+                b.vx = 380;
+                b.vy = (Math.random() - 0.5) * 120;
+                b.vz = -140; // Cortada potente para baixo!
+                this.addScreenShake(6);
+                this.createExplosion(b.x, b.y, '#ff9100', 16, 140);
+                if (window.retroAudio) window.retroAudio.playHit(680);
+            } else {
+                // Manchete / Levantamento para o companheiro
+                b.vx = 80;
+                b.vy = (s.player2.y - b.y) * 1.5;
+                b.vz = 260; // Ergue alto para armar cortada
+                s.touches++;
+                if (window.retroAudio) window.retroAudio.playHit(480);
+            }
+        }
+
+        // Companheiro inteligente (Levantador)
+        s.player2.y += (b.y - s.player2.y) * 3 * dt;
+        if (Math.hypot(s.player2.x - b.x, s.player2.y - b.y) < 26 && b.z < 45 && b.z > 0) {
+            b.vx = -40; // Ergue para trás para o jogador cortar
+            b.vz = 280;
+            if (window.retroAudio) window.retroAudio.playHit(420);
+        }
+
+        // IA do time rival do outro lado da rede (X > 320)
+        s.rivals.forEach((riv, idx) => {
+            if (b.vx > 0) {
+                riv.y += (b.y - riv.y) * 3 * dt;
+                riv.x += (Math.max(340, Math.min(580, b.x)) - riv.x) * 2 * dt;
+
+                if (Math.hypot(riv.x - b.x, riv.y - b.y) < 28 && b.z < 45 && b.z > 0) {
+                    b.vx = -220 - Math.random() * 80;
+                    b.vy = (Math.random() - 0.5) * 160;
+                    b.vz = 220;
+                    if (window.retroAudio) window.retroAudio.playHit(450);
+                }
+            }
+        });
+
+        // Bola toca no chão (Ponto!)
+        if (b.z <= 0) {
+            b.z = 0;
+            if (b.x < 320) {
+                // Ponto do rival
+                s.scoreRival++;
+                this.engine.loseLife();
+                if (window.retroAudio) window.retroAudio.playGameOver();
+            } else {
+                // Ponto do jogador!
+                s.scorePlayer++;
+                this.engine.addScore(300);
+                this.addScreenShake(6);
+                if (window.retroAudio) window.retroAudio.playPowerup();
+            }
+            // Reseta bola para novo saque
+            b.x = 120; b.y = 240; b.z = 100; b.vx = 140; b.vy = (Math.random() - 0.5) * 60; b.vz = 180;
+        }
+    }
+
+    renderVolley() {
+        const c = this.ctx;
+        const s = this.state;
+        const b = s.ball;
+
+        // Piso de madeira / Areia de Vôlei
+        c.fillStyle = '#e5a65d';
+        c.fillRect(0, 0, 640, 480);
+
+        // Marcações da Quadra
+        c.strokeStyle = '#ffffff';
+        c.lineWidth = 3;
+        c.strokeRect(40, 80, 560, 340);
+
+        // Linhas de 3 metros (ataque)
+        c.beginPath(); c.moveTo(220, 80); c.lineTo(220, 420); c.stroke();
+        c.beginPath(); c.moveTo(420, 80); c.lineTo(420, 420); c.stroke();
+
+        // Rede Central (X = 320)
+        c.strokeStyle = '#222222';
+        c.lineWidth = 4;
+        c.beginPath(); c.moveTo(320, 60); c.lineTo(320, 440); c.stroke();
+        c.strokeStyle = 'rgba(255,255,255,0.7)';
+        c.lineWidth = 2;
+        c.setLineDash([4, 4]);
+        c.beginPath(); c.moveTo(320, 60); c.lineTo(320, 440); c.stroke();
+        c.setLineDash([]);
+
+        // Jogadores
+        const drawVolleyPlayer = (x, y, color, isJumping = 0) => {
+            const jumpOff = isJumping ? 18 : 0;
+            c.fillStyle = 'rgba(0,0,0,0.3)';
+            c.beginPath(); c.ellipse(x, y + 8, 8, 4, 0, 0, Math.PI * 2); c.fill();
+            c.fillStyle = color;
+            c.beginPath(); c.arc(x, y - jumpOff, 9, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#ffd1a4';
+            c.beginPath(); c.arc(x, y - jumpOff - 5, 5, 0, Math.PI * 2); c.fill();
+        };
+
+        drawVolleyPlayer(s.player1.x, s.player1.y, '#00f0ff', s.player1.jumping > 0);
+        drawVolleyPlayer(s.player2.x, s.player2.y, '#00b0ff');
+        drawVolleyPlayer(s.rivals[0].x, s.rivals[0].y, '#ff1744');
+        drawVolleyPlayer(s.rivals[1].x, s.rivals[1].y, '#ff5252');
+
+        // Sombra da bola no chão (guia visual essencial para a manchete)
+        const shadowSize = Math.max(3, b.radius - b.z * 0.04);
+        c.strokeStyle = '#00f0ff';
+        c.lineWidth = 1.5;
+        c.beginPath(); c.arc(b.x, b.y, 14, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = 'rgba(0,0,0,0.4)';
+        c.beginPath(); c.arc(b.x, b.y, shadowSize, 0, Math.PI * 2); c.fill();
+
+        // Bola de Vôlei
+        c.fillStyle = '#ffee00';
+        c.beginPath(); c.arc(b.x, b.y - b.z, b.radius, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#0055ff'; c.lineWidth = 1.5; c.stroke();
+
+        // HUD Superior
+        c.fillStyle = 'rgba(6, 7, 20, 0.88)';
+        c.fillRect(0, 0, 640, 36);
+        c.fillStyle = '#ff9100';
+        c.font = 'bold 13px Consolas, monospace';
+        c.fillText(`VOLLEY PRO // JOGADOR [ ${s.scorePlayer} ] x [ ${s.scoreRival} ] ADVERSÁRIO // SET 1`, 20, 23);
+    }
+
+    /* --------------------------------------------------------------------------
+       8. SLAM DUNK PRO: STREET & ARENA (BASQUETE PRO / SHOT METER)
+       -------------------------------------------------------------------------- */
+    initBasket() {
+        this.state = {
+            player: { x: 220, y: 240, vx: 0, vy: 0, speed: 170, jumping: 0, dribblePulse: 0 },
+            defender: { x: 380, y: 240, vx: 0, vy: 0 },
+            ball: { x: 220, y: 240, z: 0, inFlight: false, vx: 0, vy: 0, vz: 0 },
+            hoop: { x: 520, y: 240, z: 80, radius: 14 },
+            shotMeter: 0,
+            isChargingShot: false,
+            shotScore: 0,
+            shotClock: 24.0,
+            feedbackText: '',
+            feedbackTimer: 0
+        };
+    }
+
+    updateBasket(dt) {
+        const s = this.state;
+        const p = s.player;
+        const def = s.defender;
+        const b = s.ball;
+        const h = s.hoop;
+        const keys = this.engine.keys;
+
+        s.shotClock = Math.max(0, s.shotClock - dt);
+        if (s.feedbackTimer > 0) s.feedbackTimer -= dt;
+
+        p.dribblePulse += dt * 8;
+
+        // Movimentação com bola
+        let mx = 0, my = 0;
+        if (keys['ArrowLeft'] || keys['KeyA']) mx -= 1;
+        if (keys['ArrowRight'] || keys['KeyD']) mx += 1;
+        if (keys['ArrowUp'] || keys['KeyW']) my -= 1;
+        if (keys['ArrowDown'] || keys['KeyS']) my += 1;
+
+        if (!s.isChargingShot && !b.inFlight) {
+            p.x += mx * p.speed * dt;
+            p.y += my * p.speed * dt;
+            p.x = Math.max(60, Math.min(500, p.x));
+            p.y = Math.max(90, Math.min(390, p.y));
+
+            // Bola quicando no drible
+            b.x = p.x + 12;
+            b.y = p.y + 4;
+            b.z = Math.abs(Math.sin(p.dribblePulse)) * 16;
+        }
+
+        // Defensor segue o jogador para contestar
+        def.y += (p.y - def.y) * 2.5 * dt;
+        def.x += (Math.max(p.x + 40, Math.min(480, p.x + 60)) - def.x) * 2 * dt;
+
+        // Mecânica de Shot Meter (Segure e solte na janela verde)
+        if (keys['Space'] || keys['KeyX'] || keys['KeyZ']) {
+            s.isChargingShot = true;
+            s.shotMeter += dt * 130;
+            p.jumping = Math.min(22, p.jumping + dt * 45);
+        } else if (s.isChargingShot) {
+            // Soltou o botão de arremesso!
+            s.isChargingShot = false;
+            b.inFlight = true;
+
+            const distToHoop = Math.hypot(h.x - p.x, h.y - p.y);
+            const isDunk = distToHoop < 95; // Enterrada se estiver no garrafão
+
+            if (isDunk) {
+                // SLAM DUNK VIOLENTO!
+                s.feedbackText = 'SLAM DUNK! ENTERRADA!';
+                s.feedbackTimer = 2.0;
+                b.x = h.x; b.y = h.y; b.z = h.z;
+                s.shotScore += 2;
+                this.addScreenShake(10);
+                this.createExplosion(h.x, h.y, '#ff3d00', 25, 160);
+                this.engine.addScore(400);
+                if (window.retroAudio) window.retroAudio.playPowerup();
+            } else {
+                // Avaliação do Shot Meter (Zona Verde: 75% a 88%)
+                const isGreen = s.shotMeter >= 75 && s.shotMeter <= 88;
+                const isGood = s.shotMeter >= 65 && s.shotMeter <= 95;
+
+                const angle = Math.atan2(h.y - p.y, h.x - p.x);
+                b.vx = Math.cos(angle) * (distToHoop * 1.6);
+                b.vy = Math.sin(angle) * (distToHoop * 1.6);
+                b.vz = 260;
+
+                if (isGreen) {
+                    s.feedbackText = 'PERFECT! GREEN RELEASE! (3 PTS)';
+                    s.feedbackTimer = 2.0;
+                    s.shotScore += 3;
+                    this.engine.addScore(600);
+                    if (window.retroAudio) window.retroAudio.playPowerup();
+                } else if (isGood) {
+                    s.feedbackText = 'BOM ARREMESSO! (2 PTS)';
+                    s.feedbackTimer = 2.0;
+                    s.shotScore += 2;
+                    this.engine.addScore(300);
+                    if (window.retroAudio) window.retroAudio.playHit(520);
+                } else {
+                    s.feedbackText = 'ERROU O TIMING!';
+                    s.feedbackTimer = 1.5;
+                    b.vx += (Math.random() - 0.5) * 60;
+                }
+            }
+
+            s.shotMeter = 0;
+            p.jumping = 0;
+
+            setTimeout(() => {
+                b.inFlight = false;
+                p.x = 200; p.y = 240;
+                s.shotClock = 24.0;
+            }, 1200);
+        }
+
+        // Voo da bola no ar
+        if (b.inFlight) {
+            b.vz -= 460 * dt;
+            b.z += b.vz * dt;
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+            if (b.z <= 0) { b.z = 0; b.vz = -b.vz * 0.4; }
+        }
+    }
+
+    renderBasket() {
+        const c = this.ctx;
+        const s = this.state;
+        const p = s.player;
+        const def = s.defender;
+        const b = s.ball;
+        const h = s.hoop;
+
+        // Quadra de Madeira Envernizada
+        c.fillStyle = '#b87333';
+        c.fillRect(0, 0, 640, 480);
+
+        // Faixas de taco de madeira
+        c.fillStyle = '#c67d3d';
+        for (let y = 60; y < 440; y += 18) {
+            c.fillRect(40, y, 560, 9);
+        }
+
+        // Linhas da quadra
+        c.strokeStyle = '#ffffff';
+        c.lineWidth = 2.5;
+        c.strokeRect(40, 60, 560, 380);
+
+        // Garrafão e Linha de 3 pontos
+        c.fillStyle = 'rgba(219, 68, 85, 0.35)';
+        c.fillRect(420, 160, 180, 160);
+        c.strokeRect(420, 160, 180, 160);
+
+        c.beginPath();
+        c.arc(420, 240, 60, Math.PI / 2, -Math.PI / 2);
+        c.stroke();
+
+        // Arco de 3 Pontos
+        c.beginPath();
+        c.arc(520, 240, 190, Math.PI / 2, -Math.PI / 2);
+        c.stroke();
+
+        // Tabela de Basquete e Aro com mola
+        c.fillStyle = 'rgba(255,255,255,0.7)';
+        c.fillRect(530, 205, 8, 70);
+        c.strokeStyle = '#ff3d00';
+        c.lineWidth = 3;
+        c.beginPath(); c.arc(h.x, h.y, h.radius, 0, Math.PI * 2); c.stroke();
+
+        // Rede do aro
+        c.strokeStyle = '#ffffff';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(h.x - 10, h.y); c.lineTo(h.x - 5, h.y + 16);
+        c.lineTo(h.x + 5, h.y + 16); c.lineTo(h.x + 10, h.y);
+        c.stroke();
+
+        // Defensor
+        c.fillStyle = '#333333';
+        c.beginPath(); c.arc(def.x, def.y, 11, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ffd1a4';
+        c.beginPath(); c.arc(def.x, def.y - 6, 6, 0, Math.PI * 2); c.fill();
+
+        // Jogador com salto
+        const jumpY = p.y - p.jumping;
+        c.fillStyle = '#00f0ff';
+        c.beginPath(); c.arc(p.x, jumpY, 11, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ffd1a4';
+        c.beginPath(); c.arc(p.x, jumpY - 6, 6, 0, Math.PI * 2); c.fill();
+
+        // Bola de Basquete
+        c.fillStyle = '#ff6d00';
+        c.beginPath(); c.arc(b.x, b.y - b.z, 7, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#000'; c.lineWidth = 1; c.stroke();
+
+        // SHOT METER MODERNO (Estilo NBA 2K)
+        if (s.isChargingShot) {
+            c.save();
+            c.translate(p.x + 24, jumpY - 10);
+            c.fillStyle = '#222';
+            c.fillRect(0, -35, 8, 70);
+
+            // Zona Verde de Perfeição (Green Release)
+            c.fillStyle = '#00e676';
+            c.fillRect(0, -35 + 70 * 0.15, 8, 10);
+
+            // Indicador que sobe
+            const meterY = 35 - (s.shotMeter / 100) * 70;
+            c.fillStyle = s.shotMeter >= 75 && s.shotMeter <= 88 ? '#00e676' : '#ffee00';
+            c.fillRect(-2, Math.max(-35, Math.min(32, meterY)), 12, 4);
+            c.restore();
+        }
+
+        // Feedback de texto (Green Release / Slam Dunk)
+        if (s.feedbackTimer > 0) {
+            c.fillStyle = s.feedbackText.includes('GREEN') || s.feedbackText.includes('SLAM') ? '#00e676' : '#ffee00';
+            c.font = 'bold 20px Consolas, monospace';
+            c.textAlign = 'center';
+            c.fillText(s.feedbackText, 320, 160);
+            c.textAlign = 'left';
+        }
+
+        // HUD Superior
+        c.fillStyle = 'rgba(6, 7, 20, 0.88)';
+        c.fillRect(0, 0, 640, 36);
+        c.fillStyle = '#ff3d00';
+        c.font = 'bold 13px Consolas, monospace';
+        c.fillText(`SLAM DUNK PRO // PLACAR: ${s.shotScore} PTS // SHOT CLOCK: ${Math.ceil(s.shotClock)}s`, 20, 23);
+    }
+
+    /* --------------------------------------------------------------------------
+       9. AETHELGARD: THE LOST KINGDOM (ACTION-RPG / AVENTURA ÉPICA)
+       -------------------------------------------------------------------------- */
+    initAdventure() {
+        this.state = {
+            hero: {
+                x: 120, y: 240, hp: 100, maxHp: 100,
+                vx: 0, vy: 0, speed: 170,
+                facing: 1,
+                attacking: 0, attackCombo: 0,
+                rolling: 0, rollCooldown: 0,
+                parrying: 0, parrySuccess: 0
+            },
+            boss: {
+                x: 480, y: 240, hp: 350, maxHp: 350,
+                state: 'idle', stateTimer: 1.5,
+                attackTelegraph: null,
+                telegraphTimer: 0,
+                enraged: false
+            },
+            minions: [
+                { x: 380, y: 150, hp: 30, maxHp: 30, attackTimer: 1.2 },
+                { x: 380, y: 330, hp: 30, maxHp: 30, attackTimer: 1.8 }
+            ],
+            particlesMagma: []
+        };
+    }
+
+    updateAdventure(dt) {
+        const s = this.state;
+        const h = s.hero;
+        const boss = s.boss;
+        const keys = this.engine.keys;
+        const prev = this.engine.prevKeys;
+
+        // Timers do Herói
+        if (h.attacking > 0) h.attacking = Math.max(0, h.attacking - dt);
+        if (h.rolling > 0) h.rolling = Math.max(0, h.rolling - dt);
+        if (h.rollCooldown > 0) h.rollCooldown = Math.max(0, h.rollCooldown - dt);
+        if (h.parrying > 0) h.parrying = Math.max(0, h.parrying - dt);
+        if (h.parrySuccess > 0) h.parrySuccess = Math.max(0, h.parrySuccess - dt);
+
+        // Movimentação do herói
+        let mx = 0, my = 0;
+        if (keys['ArrowLeft'] || keys['KeyA']) { mx -= 1; h.facing = -1; }
+        if (keys['ArrowRight'] || keys['KeyD']) { mx += 1; h.facing = 1; }
+        if (keys['ArrowUp'] || keys['KeyW']) my -= 1;
+        if (keys['ArrowDown'] || keys['KeyS']) my += 1;
+
+        // Esquiva / Dodge Roll (X ou Botão B)
+        if ((keys['KeyX'] && !prev['KeyX']) && h.rollCooldown <= 0) {
+            h.rolling = 0.28; // i-frames
+            h.rollCooldown = 0.55;
+            h.vx = (mx !== 0 ? mx : h.facing) * 360;
+            h.vy = my * 360;
+            this.createExplosion(h.x, h.y, '#ffffff', 8, 80);
+            if (window.retroAudio) window.retroAudio.playJump();
+        } else if (h.rolling <= 0) {
+            h.vx = mx * h.speed;
+            h.vy = my * h.speed;
+        }
+
+        h.x += h.vx * dt;
+        h.y += h.vy * dt;
+        h.x = Math.max(40, Math.min(600, h.x));
+        h.y = Math.max(60, Math.min(430, h.y));
+
+        // Ataque com Espada (Espaço/Z ou Botão A)
+        if ((keys['Space'] && !prev['Space']) || (keys['KeyZ'] && !prev['KeyZ'])) {
+            if (h.attacking <= 0) {
+                h.attacking = 0.22;
+                h.attackCombo = (h.attackCombo % 3) + 1;
+                this.addScreenShake(3);
+                if (window.retroAudio) window.retroAudio.playHit(600 + h.attackCombo * 100);
+
+                // Dano no Boss se estiver no alcance do corte
+                const distToBoss = Math.hypot(boss.x - h.x, boss.y - h.y);
+                if (distToBoss < 55) {
+                    const dmg = 15 * h.attackCombo;
+                    boss.hp -= dmg;
+                    this.createExplosion(boss.x, boss.y, '#e040fb', 12, 120);
+                    this.engine.addScore(150);
+                    if (boss.hp <= 0) {
+                        this.addScreenShake(12);
+                        this.createExplosion(boss.x, boss.y, '#ffee00', 40, 200);
+                        this.engine.addScore(5000);
+                        this.engine.advanceLevel();
+                        this.initAdventure();
+                        return;
+                    }
+                }
+
+                // Dano nos minions
+                s.minions.forEach((m, idx) => {
+                    if (Math.hypot(m.x - h.x, m.y - h.y) < 45) {
+                        m.hp -= 20;
+                        this.createExplosion(m.x, m.y, '#ff1744', 8, 90);
+                        if (m.hp <= 0) s.minions.splice(idx, 1);
+                    }
+                });
+            }
+        }
+
+        // Escudo / Parry (C ou Botão X/LB)
+        if (keys['KeyC'] || keys['KeyB']) {
+            h.parrying = 0.2;
+        }
+
+        // IA Tática do Boss "Guardião Vulcânico"
+        boss.stateTimer -= dt;
+        if (boss.stateTimer <= 0) {
+            boss.stateTimer = Math.random() * 2 + 1.2;
+            // Prepara ataque em área telegrafado
+            boss.attackTelegraph = { x: h.x, y: h.y, radius: 45 };
+            boss.telegraphTimer = 0.8;
+        }
+
+        if (boss.attackTelegraph) {
+            boss.telegraphTimer -= dt;
+            if (boss.telegraphTimer <= 0) {
+                // Explosão de Magma no local telegrafado!
+                const t = boss.attackTelegraph;
+                this.addScreenShake(7);
+                this.createExplosion(t.x, t.y, '#ff3d00', 25, 170);
+                if (window.retroAudio) window.retroAudio.playExplosion();
+
+                // Verifica se o herói foi atingido
+                if (Math.hypot(h.x - t.x, h.y - t.y) < t.radius && h.rolling <= 0) {
+                    if (h.parrying > 0) {
+                        // PARRY PERFEITO!
+                        h.parrySuccess = 0.5;
+                        this.addScreenShake(10);
+                        this.createExplosion(h.x, h.y, '#ffffff', 20, 160);
+                        boss.hp -= 30; // Contra-ataque de parry
+                        if (window.retroAudio) window.retroAudio.playPowerup();
+                    } else {
+                        h.hp -= 25;
+                        if (h.hp <= 0) {
+                            this.engine.loseLife();
+                            h.hp = h.maxHp;
+                        }
+                    }
+                }
+                boss.attackTelegraph = null;
+            }
+        }
+    }
+
+    renderAdventure() {
+        const c = this.ctx;
+        const s = this.state;
+        const h = s.hero;
+        const boss = s.boss;
+
+        // Dungeon de Pedra Escura / Salão do Trono
+        c.fillStyle = '#0a0914';
+        c.fillRect(0, 0, 640, 480);
+
+        // Piso de lajotas antigas
+        c.strokeStyle = '#1a1829';
+        c.lineWidth = 1;
+        for (let x = 40; x < 600; x += 40) {
+            for (let y = 60; y < 440; y += 40) {
+                c.strokeRect(x, y, 40, 40);
+            }
+        }
+
+        // Telegrafia de ataque do Boss (círculo vermelho no chão que explode)
+        if (boss.attackTelegraph) {
+            const t = boss.attackTelegraph;
+            c.fillStyle = 'rgba(255, 61, 0, 0.25)';
+            c.beginPath(); c.arc(t.x, t.y, t.radius, 0, Math.PI * 2); c.fill();
+            c.strokeStyle = '#ff3d00';
+            c.lineWidth = 2;
+            c.stroke();
+        }
+
+        // Minions
+        s.minions.forEach(m => {
+            c.fillStyle = '#ff1744';
+            c.beginPath(); c.arc(m.x, m.y, 10, 0, Math.PI * 2); c.fill();
+        });
+
+        // Boss (Guardião Vulcânico)
+        c.save();
+        c.translate(boss.x, boss.y);
+        c.fillStyle = '#e040fb';
+        c.shadowColor = '#e040fb';
+        c.shadowBlur = 15;
+        c.beginPath(); c.arc(0, 0, 26, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ff3d00';
+        c.fillRect(-10, -10, 20, 20);
+        c.restore();
+
+        // Herói
+        c.save();
+        c.translate(h.x, h.y);
+        c.fillStyle = h.rolling > 0 ? '#ffffff' : (h.parrySuccess > 0 ? '#ffee00' : '#00f0ff');
+        c.beginPath(); c.arc(0, 0, 11, 0, Math.PI * 2); c.fill();
+
+        // Arco da espada
+        if (h.attacking > 0) {
+            c.strokeStyle = '#e040fb';
+            c.lineWidth = 4;
+            c.beginPath();
+            c.arc(h.facing * 14, 0, 24, -Math.PI / 2, Math.PI / 2);
+            c.stroke();
+        }
+
+        // Escudo ativo
+        if (h.parrying > 0) {
+            c.strokeStyle = '#00f0ff';
+            c.lineWidth = 3;
+            c.beginPath(); c.arc(h.facing * 12, 0, 14, -Math.PI / 3, Math.PI / 3); c.stroke();
+        }
+        c.restore();
+
+        // Barra de Vida do Boss no Topo
+        c.fillStyle = 'rgba(6, 7, 20, 0.88)';
+        c.fillRect(0, 0, 640, 46);
+        c.fillStyle = '#e040fb';
+        c.font = 'bold 12px Consolas, monospace';
+        c.fillText('GUARDIÃO DAS CINZAS (CHEFE)', 220, 20);
+
+        const bossHpRatio = Math.max(0, boss.hp / boss.maxHp);
+        c.fillStyle = '#331122';
+        c.fillRect(220, 26, 200, 10);
+        c.fillStyle = '#e040fb';
+        c.fillRect(220, 26, 200 * bossHpRatio, 10);
+
+        // Barra de Vida do Herói
+        c.fillStyle = '#00f0ff';
+        c.fillText(`HP: ${h.hp}/${h.maxHp}`, 20, 26);
+    }
+
+    /* --------------------------------------------------------------------------
        LOOP GERAL DA ENGINE MODERNA
        -------------------------------------------------------------------------- */
     update(dt) {
@@ -1168,6 +2155,10 @@ class RetroModernGames {
             case 'modern_hack': this.updateHack(dt); break;
             case 'modern_stealth': this.updateStealth(dt); break;
             case 'modern_gravity': this.updateGravity(dt); break;
+            case 'modern_soccer': this.updateSoccer(dt); break;
+            case 'modern_volley': this.updateVolley(dt); break;
+            case 'modern_basket': this.updateBasket(dt); break;
+            case 'modern_adventure': this.updateAdventure(dt); break;
         }
     }
 
@@ -1185,6 +2176,10 @@ class RetroModernGames {
             case 'modern_hack': this.renderHack(); break;
             case 'modern_stealth': this.renderStealth(); break;
             case 'modern_gravity': this.renderGravity(); break;
+            case 'modern_soccer': this.renderSoccer(); break;
+            case 'modern_volley': this.renderVolley(); break;
+            case 'modern_basket': this.renderBasket(); break;
+            case 'modern_adventure': this.renderAdventure(); break;
         }
 
         // Renderiza partículas modernas

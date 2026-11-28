@@ -363,6 +363,7 @@ class ArcadeEngine {
             case 'crossword': case 'ludo': case 'basketball': case 'volleyball': case 'adventure':
             case 'battleship': case 'memory': case 'bowling': this.specialGames.init(type); break;
             case 'modern_chrono': case 'modern_quantum': case 'modern_hack': case 'modern_stealth': case 'modern_gravity':
+            case 'modern_soccer': case 'modern_volley': case 'modern_basket': case 'modern_adventure':
                 this.modernGames.init(type); break;
             default: this.initPacman(); break;
         }
@@ -398,6 +399,7 @@ class ArcadeEngine {
             case 'crossword': case 'ludo': case 'basketball': case 'volleyball': case 'adventure':
             case 'battleship': case 'memory': case 'bowling': this.specialGames.update(dt); break;
             case 'modern_chrono': case 'modern_quantum': case 'modern_hack': case 'modern_stealth': case 'modern_gravity':
+            case 'modern_soccer': case 'modern_volley': case 'modern_basket': case 'modern_adventure':
                 this.modernGames.update(dt); break;
         }
     }
@@ -432,6 +434,7 @@ class ArcadeEngine {
             case 'crossword': case 'ludo': case 'basketball': case 'volleyball': case 'adventure':
             case 'battleship': case 'memory': case 'bowling': this.specialGames.render(); break;
             case 'modern_chrono': case 'modern_quantum': case 'modern_hack': case 'modern_stealth': case 'modern_gravity':
+            case 'modern_soccer': case 'modern_volley': case 'modern_basket': case 'modern_adventure':
                 this.modernGames.render(); break;
         }
 

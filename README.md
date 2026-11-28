@@ -1,6 +1,6 @@
-# Retro Matrix 344
+# Retro Matrix 348
 
-Console retrô e moderno em HTML, CSS e JavaScript com 344 jogos, incluindo nova aba **MODERN PRO** com 5 jogos inteligentes contemporâneos, 41 jogos SNESS, 30 campanhas de 10 fases, controles por teclado e gamepad, placares locais, Retro Maker e cinco campanhas narrativas.
+Console retrô e moderno em HTML, CSS e JavaScript com 344+ jogos (total de **348 jogos**), incluindo a aba exclusiva **MODERN PRO** com 9 jogos inteligentes e contemporâneos de alta qualidade, 41 jogos SNESS, 30 campanhas de 10 fases, controles com suporte simultâneo para controle gamer (gamepad USB/Bluetooth) e teclado, placares locais, Retro Maker e cinco campanhas narrativas.
 
 ## Iniciar Localmente
 
@@ -24,36 +24,29 @@ O projeto é 100% compatível com o **GitHub Pages**, dispensando servidores bac
 4. Aguarde cerca de 1 a 2 minutos. O GitHub gerará o link oficial do seu site:
    `https://SEU_USUARIO.github.io/SEU_REPOSITORIO/`
    
-Pronto! Seu console de jogos retrô estará online e acessível para qualquer pessoa jogar pelo celular, tablet ou computador.
+Pronto! Seu console de jogos estará online e acessível para qualquer pessoa jogar pelo celular, tablet ou computador.
 
-## Aba Nova: Jogos Modernos Inteligentes (MODERN PRO)
+## Aba Exclusiva: Jogos Modernos Inteligentes (MODERN PRO)
 
-A aba **MODERN PRO** traz 5 jogos inteligentes com mecânicas contemporâneas desenvolvidas com alto nível de game design, física e inteligência artificial:
+A aba **MODERN PRO** traz 9 jogos inteligentes e modernos desenvolvidos com alto nível de game design, física e inteligência artificial:
 
-1. **Chrono Blade: Zero Protocol** (Ação Tática / Bullet-Time): O tempo só corre quando você se move. Planeje trajetórias em câmera lenta, esquive de lasers, execute dash cortante e deflita projéteis com reflexo de katana.
-2. **Quantum Core: Orbital Anomaly** (Roguelite / Defesa Orbital): Defenda o Núcleo Quântico com uma nave que orbita em velocidades e raios dinâmicos contra enxames de Boids. Use pulsos de choque gravitacional e evolua o poder de fogo a cada onda.
-3. **Neural Grid: Cyber Breach** (Puzzle Lógico / Cyber Hacking): Roteie dados quânticos e rotacione portas lógicas (AND/XOR/NOT) em um grid neural para energizar o Mainframe antes que o firewall da IA bloqueie o acesso.
-4. **Shadow Ghost: Tactical Espionage** (Furtividade Tática / Cones de Visão): Espionagem tática com raycasting de luz e sombra em tempo real. Guardas inteligentes investigam sons de passos e patrulham com cones de visão dinâmicos.
-5. **Astro Relic: Gravity Sling** (Física Orbital / Simulação Gravitacional): Pilote uma sonda no espaço profundo com gravidade N-corpos newtoniana real. Use o traçador de órbita preditiva holográfica e manobras de estilingue gravitacional para recolher relíquias cósmicas.
+### Esportes & Aventura Pro:
+1. **Pro Soccer 2026: Tactical Arena** *(Futebol Tático / Estilo FIFA & Star Soccer)*: Futebol profissional com física 3D de bola (quique, altura Z e curva), movimentação tática de elenco, chutes colocados, lançamentos em arco e goleiros com defesas acrobáticas.
+2. **Volley Pro Champions: Spike & Dig** *(Voleibol Pro / Sistema Oficial de 3 Toques)*: Voleibol de alta precisão: manchete de recepção suave na sombra da bola, levantamento parabólico e cortadas fulminantes (*Spike*) com bloqueio adversário na rede.
+3. **Slam Dunk Pro: Street & Arena** *(Basquete Pro / Shot Meter 2K)*: Basquete contemporâneo com mecânica de Shot Meter: acerte o *Green Release* no topo do salto, execute crossovers ágeis, tocos defensivos e enterradas espetaculares (*Slam Dunk*).
+4. **Aethelgard: The Lost Kingdom** *(Action-RPG / Aventura Épica)*: Aventura e RPG de ação de alto calibre. Combate fluido com combos de espada, esquiva tática (*dodge roll* com i-frames), sistema de *parry* com escudo e chefe vulcânico com ataques telegrafados.
 
-## Controles e Início
+### Ação Tática, Puzzle & Simulação:
+5. **Chrono Blade: Zero Protocol** *(Ação Tática / Bullet-Time)*: O tempo só corre quando você se move. Planeje trajetórias em câmera lenta, esquive de lasers, execute dash cortante e deflita projéteis com reflexo de katana.
+6. **Quantum Core: Orbital Anomaly** *(Roguelite / Defesa Orbital)*: Defenda o Núcleo Quântico com uma nave que orbita em velocidades e raios dinâmicos contra enxames orgânicos com algoritmo de Boids. Use pulsos de choque gravitacional e evolua o poder de fogo a cada onda.
+7. **Neural Grid: Cyber Breach** *(Puzzle Lógico / Cyber Hacking)*: Roteie dados quânticos e rotacione portas lógicas (AND/XOR/NOT) em um grid neural para energizar o Mainframe antes que o firewall da IA bloqueie o acesso.
+8. **Shadow Ghost: Tactical Espionage** *(Furtividade Tática / Cones de Visão)*: Espionagem tática com raycasting de luz e sombra em tempo real. Guardas inteligentes investigam sons de passos e patrulham com cones de visão dinâmicos.
+9. **Astro Relic: Gravity Sling** *(Física Orbital / Simulação Gravitacional)*: Pilote uma sonda no espaço profundo com gravidade N-corpos newtoniana real. Use o traçador de órbita preditiva holográfica e manobras de estilingue gravitacional para recolher relíquias cósmicas.
 
-- Escolha um cartucho com clique, Tab/Enter ou direcional + A no controle. A seleção destaca o jogo.
-- Pressione START no gabinete ou no gamepad para começar.
-- Durante a partida, START abre o menu Continuar/Trocar jogo. No menu, use o direcional e A para escolher; B retorna ao jogo.
-- Ação: Espaço, Z/X/C/J/K/Enter ou A/ombros do controle, conforme o jogo. As instruções do cartucho mostram os comandos específicos.
-- Pausa pelo teclado: P ou Esc. Enter continua disponível como ação nos jogos que aceitam essa tecla.
-- Reiniciar: R ou X. Tela grande: F, o botão TELA CHEIA, Y/Triângulo ou R3. Select/Back insere crédito.
-- Movimento: setas, WASD, D-pad ou analógico.
+## Controles: Teclado e Controle Gamer (Gamepad)
 
-## Histórias RPG
-
-A aba HISTÓRIAS RPG contém cinco campanhas originais: Guardiões da Mata, Coroa de Cinzas, Noite sem Fim, Última Curva e Cidade de Acordos. Cada campanha tem 12 fases, 24 decisões, caminhos com consequências e cinco finais, incluindo uma rota secreta. As cenas são ilustradas no Canvas e as escolhas funcionam com teclado ou controle.
-
-## Campanhas de 10 Fases
-
-A aba CAMPANHAS 10 FASES reúne 30 jogos originais com objetivos próprios, obstáculos e dificuldade crescente. Cada campanha tem 10 fases: concluir a tarefa avança para a próxima e vencer a décima fase encerra a campanha. As instruções específicas aparecem no cartucho e no rodapé da tela.
-
-## Biblioteca e Dados
-
-A biblioteca reúne jogos de arcade, Atari, MS-DOS, SNESS, puzzles, esportes, campanhas e a nova aba MODERN PRO. O Retro Maker permite criar jogos personalizados. Recordes e criações ficam no armazenamento local do navegador; se o navegador bloquear esse armazenamento, as partidas ainda funcionam normalmente. O console usa motores Canvas originais e sintetizador de áudio Web Audio API (sem ROMs ou arquivos de áudio externos).
+Todos os jogos foram desenvolvidos para responder com precisão tanto pelo **teclado** quanto por **controle gamer** (Xbox, PlayStation, Nintendo Switch ou USB genérico):
+- **Movimentação:** Setas / WASD ou D-Pad / Analógico do controle.
+- **Ação Principal (Passe, Tiro, Dash, Pulo):** `Espaço`, `Z` ou `Botão A` do controle.
+- **Ação Secundária (Chute a gol, Cortada de Vôlei, Shot Meter, Esquiva, Parry):** `X`, `B` ou `Botão B` / `Botão X` do controle.
+- **Pausa / Menu:** `P`, `Esc` ou `START` no controle.

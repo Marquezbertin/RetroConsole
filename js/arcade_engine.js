@@ -53,6 +53,7 @@ class ArcadeEngine {
         this.snesGames = new window.RetroSnesGames(this);
         this.campaignGames = new window.RetroCampaignGames(this);
         this.modernGames = new window.RetroModernGames(this);
+        this.proGames = new window.RetroProGames(this);
 
         this.bindEvents();
         this.initGamepadListeners();
@@ -400,6 +401,7 @@ class ArcadeEngine {
             case 'modern_chrono': case 'modern_quantum': case 'modern_hack': case 'modern_stealth': case 'modern_gravity':
             case 'modern_soccer': case 'modern_volley': case 'modern_basket': case 'modern_adventure':
                 this.modernGames.init(type); break;
+            case 'pro_arcade': this.proGames.init(this.currentGame.proGame); break;
             default: this.initPacman(); break;
         }
     }
@@ -436,6 +438,7 @@ class ArcadeEngine {
             case 'modern_chrono': case 'modern_quantum': case 'modern_hack': case 'modern_stealth': case 'modern_gravity':
             case 'modern_soccer': case 'modern_volley': case 'modern_basket': case 'modern_adventure':
                 this.modernGames.update(dt); break;
+            case 'pro_arcade': this.proGames.update(dt); break;
         }
     }
 
@@ -471,6 +474,7 @@ class ArcadeEngine {
             case 'modern_chrono': case 'modern_quantum': case 'modern_hack': case 'modern_stealth': case 'modern_gravity':
             case 'modern_soccer': case 'modern_volley': case 'modern_basket': case 'modern_adventure':
                 this.modernGames.render(); break;
+            case 'pro_arcade': this.proGames.render(); break;
         }
 
         if (this.gameOver) {

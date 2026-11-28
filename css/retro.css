@@ -459,6 +459,13 @@ body {
     color: #fff;
     box-shadow: 0 0 10px rgba(228, 87, 46, 0.8);
 }
+.filter-btn.modern-tab.active {
+    background: linear-gradient(135deg, #00f0ff 0%, #bd00ff 100%);
+    border-color: #ffffff;
+    color: #000;
+    font-weight: bold;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.9);
+}
 
 /* Grade de Cartuchos de Jogos */
 .games-grid {
@@ -497,6 +504,7 @@ body {
 .game-cartridge.platform-atari::before { background: var(--atari-gold); }
 .game-cartridge.platform-dos::before { background: #5555ff; }
 .game-cartridge.platform-sness::before { background: #8b5cf6; }
+.game-cartridge.platform-modern::before { background: linear-gradient(90deg, #00f0ff, #bd00ff); }
 .game-cartridge.platform-custom::before { background: var(--neon-pink); }
 
 .game-cartridge:hover {
@@ -523,6 +531,7 @@ body {
 .badge-dos { background: var(--dos-blue); color: #fff; }
 .badge-sness { background: #6d28d9; color: #fff; border: 1px solid #c4b5fd; }
 .badge-campaign { background: #e4572e; color: #fff; border: 1px solid #ffb26b; }
+.badge-modern { background: linear-gradient(135deg, #00f0ff, #bd00ff); color: #000; font-weight: bold; border: 1px solid #ffffff; }
 .badge-puzzle { background: #5c1875; color: #f1b3ff; }
 .badge-custom { background: var(--neon-pink); color: #fff; }
 

@@ -48,6 +48,7 @@ class ArcadeEngine {
         this.narrativeGames = new window.RetroNarrativeGames(this);
         this.snesGames = new window.RetroSnesGames(this);
         this.campaignGames = new window.RetroCampaignGames(this);
+        this.modernGames = new window.RetroModernGames(this);
 
         this.bindEvents();
         this.initGamepadListeners();
@@ -348,6 +349,8 @@ class ArcadeEngine {
             case 'checkers': case 'chess': case 'penalty': case 'solitaire': case 'domino':
             case 'crossword': case 'ludo': case 'basketball': case 'volleyball': case 'adventure':
             case 'battleship': case 'memory': case 'bowling': this.specialGames.init(type); break;
+            case 'modern_chrono': case 'modern_quantum': case 'modern_hack': case 'modern_stealth': case 'modern_gravity':
+                this.modernGames.init(type); break;
             default: this.initPacman(); break;
         }
     }
@@ -381,6 +384,8 @@ class ArcadeEngine {
             case 'checkers': case 'chess': case 'penalty': case 'solitaire': case 'domino':
             case 'crossword': case 'ludo': case 'basketball': case 'volleyball': case 'adventure':
             case 'battleship': case 'memory': case 'bowling': this.specialGames.update(dt); break;
+            case 'modern_chrono': case 'modern_quantum': case 'modern_hack': case 'modern_stealth': case 'modern_gravity':
+                this.modernGames.update(dt); break;
         }
     }
 
@@ -413,6 +418,8 @@ class ArcadeEngine {
             case 'checkers': case 'chess': case 'penalty': case 'solitaire': case 'domino':
             case 'crossword': case 'ludo': case 'basketball': case 'volleyball': case 'adventure':
             case 'battleship': case 'memory': case 'bowling': this.specialGames.render(); break;
+            case 'modern_chrono': case 'modern_quantum': case 'modern_hack': case 'modern_stealth': case 'modern_gravity':
+                this.modernGames.render(); break;
         }
 
         if (this.gameOver) {

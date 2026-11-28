@@ -276,6 +276,7 @@ class RetroConsoleApp {
                                game.platform === 'atari' ? 'badge-atari' :
                                game.platform === 'dos' ? 'badge-dos' :
                                game.platform === 'sness' ? 'badge-sness' :
+                               game.platform === 'modern' ? 'badge-modern' :
                                game.platform === 'custom' ? 'badge-custom' :
                                game.platform === 'story' ? 'badge-story' :
                                game.platform === 'campaign' ? 'badge-campaign' : 'badge-puzzle';

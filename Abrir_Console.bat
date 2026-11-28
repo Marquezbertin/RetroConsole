@@ -1,9 +1,9 @@
 @echo off
-title RETRO MATRIX 339 - Arcade Console
+title RETRO MATRIX 344 - Arcade & Modern Console
 echo ========================================================
-echo        INICIANDO RETRO MATRIX 339 ARCADE CONSOLE
+echo        INICIANDO RETRO MATRIX 344 ARCADE & MODERN CONSOLE
 echo ========================================================
 echo.
-echo Abrindo console retro com 339 jogos...
+echo Abrindo console retro e moderno com 344 jogos...
 start "" "%~dp0index.html"
 exit

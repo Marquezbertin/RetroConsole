@@ -1,6 +1,6 @@
-# Retro Matrix 339
+# Retro Matrix 344
 
-Console retrô em HTML, CSS e JavaScript com 339 jogos, incluindo 41 jogos SNESS, 30 campanhas de 10 fases, controles por teclado e gamepad, placares locais, Retro Maker e cinco campanhas narrativas.
+Console retrô e moderno em HTML, CSS e JavaScript com 344 jogos, incluindo nova aba **MODERN PRO** com 5 jogos inteligentes contemporâneos, 41 jogos SNESS, 30 campanhas de 10 fases, controles por teclado e gamepad, placares locais, Retro Maker e cinco campanhas narrativas.
 
 ## Iniciar Localmente
 
@@ -26,6 +26,16 @@ O projeto é 100% compatível com o **GitHub Pages**, dispensando servidores bac
    
 Pronto! Seu console de jogos retrô estará online e acessível para qualquer pessoa jogar pelo celular, tablet ou computador.
 
+## Aba Nova: Jogos Modernos Inteligentes (MODERN PRO)
+
+A aba **MODERN PRO** traz 5 jogos inteligentes com mecânicas contemporâneas desenvolvidas com alto nível de game design, física e inteligência artificial:
+
+1. **Chrono Blade: Zero Protocol** (Ação Tática / Bullet-Time): O tempo só corre quando você se move. Planeje trajetórias em câmera lenta, esquive de lasers, execute dash cortante e deflita projéteis com reflexo de katana.
+2. **Quantum Core: Orbital Anomaly** (Roguelite / Defesa Orbital): Defenda o Núcleo Quântico com uma nave que orbita em velocidades e raios dinâmicos contra enxames de Boids. Use pulsos de choque gravitacional e evolua o poder de fogo a cada onda.
+3. **Neural Grid: Cyber Breach** (Puzzle Lógico / Cyber Hacking): Roteie dados quânticos e rotacione portas lógicas (AND/XOR/NOT) em um grid neural para energizar o Mainframe antes que o firewall da IA bloqueie o acesso.
+4. **Shadow Ghost: Tactical Espionage** (Furtividade Tática / Cones de Visão): Espionagem tática com raycasting de luz e sombra em tempo real. Guardas inteligentes investigam sons de passos e patrulham com cones de visão dinâmicos.
+5. **Astro Relic: Gravity Sling** (Física Orbital / Simulação Gravitacional): Pilote uma sonda no espaço profundo com gravidade N-corpos newtoniana real. Use o traçador de órbita preditiva holográfica e manobras de estilingue gravitacional para recolher relíquias cósmicas.
+
 ## Controles e Início
 
 - Escolha um cartucho com clique, Tab/Enter ou direcional + A no controle. A seleção destaca o jogo.
@@ -46,4 +56,4 @@ A aba CAMPANHAS 10 FASES reúne 30 jogos originais com objetivos próprios, obst
 
 ## Biblioteca e Dados
 
-A biblioteca reúne jogos de arcade, Atari, MS-DOS, SNESS, puzzles, esportes e aventuras. O Retro Maker permite criar jogos personalizados. Recordes e criações ficam no armazenamento local do navegador; se o navegador bloquear esse armazenamento, as partidas ainda funcionam normalmente. O console usa motores Canvas originais e sintetizador de áudio Web Audio API (sem ROMs ou arquivos de áudio externos).
+A biblioteca reúne jogos de arcade, Atari, MS-DOS, SNESS, puzzles, esportes, campanhas e a nova aba MODERN PRO. O Retro Maker permite criar jogos personalizados. Recordes e criações ficam no armazenamento local do navegador; se o navegador bloquear esse armazenamento, as partidas ainda funcionam normalmente. O console usa motores Canvas originais e sintetizador de áudio Web Audio API (sem ROMs ou arquivos de áudio externos).

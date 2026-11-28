@@ -13,7 +13,7 @@ const RETRO_MODERN_GAMES = [
         engineType: "modern_chrono",
         badge: "MODERN PRO",
         description: "O tempo só se move quando você se move! Esquive de rajadas em câmera lenta, execute dash ninjutsu e elimine androides em combates táticos eletrizantes.",
-        instructions: "Setas/WASD: Mover (tempo corre); ESPAÇO/A: Dash Cortante; X/B: Refletir Projétil; Fique parado para planejar seu próximo movimento no tempo desacelerado.",
+        instructions: "Teclado: Setas/WASD movem, ESPAÇO/Z dá Dash Cortante, X reflete | Controle: D-Pad/Analógico move, Botão A dá Dash, Botão B/X reflete projéteis.",
         color: "#00f0ff"
     },
     {
@@ -25,7 +25,7 @@ const RETRO_MODERN_GAMES = [
         engineType: "modern_quantum",
         badge: "MODERN PRO",
         description: "Defenda o Núcleo Quântico contra enxames fractais inteligentes com física de boids. Escolha upgrades de sinergia entre as ondas para criar builds devastadoras.",
-        instructions: "Esquerda/Direita: Orbitar o Núcleo; Cima/Baixo: Ajustar Raio Orbital; ESPAÇO/A: Disparo de Plasma; X/B: Pulso de Repulsão Gravitacional.",
+        instructions: "Teclado: Esquerda/Direita orbita, Cima/Baixo ajusta raio, ESPAÇO/Z atira, X pulso de repulsão | Controle: Analógico/D-Pad pilota, Botão A atira, Botão B/X pulso gravitacional.",
         color: "#bd00ff"
     },
     {
@@ -37,7 +37,7 @@ const RETRO_MODERN_GAMES = [
         engineType: "modern_hack",
         badge: "MODERN PRO",
         description: "Infiltre-se na rede da Megacorporação. Conecte nós de dados, rotacione portas lógicas (AND/XOR/NOT) e canalize feixes de energia antes que o firewall de segurança da IA detecte a invasão.",
-        instructions: "Setas: Selecionar Nó; ESPAÇO/A: Rotacionar Roteador; X/B: Disparar Pulso de Dados; Conecte a Fonte ao Mainframe com a voltagem correta.",
+        instructions: "Teclado: Setas selecionam nó, ESPAÇO/Z/X rotaciona nó | Controle: D-Pad seleciona nó, Botões A/B/X rotacionam conexões. Conecte a Fonte ao Mainframe.",
         color: "#00ff88"
     },
     {
@@ -49,7 +49,7 @@ const RETRO_MODERN_GAMES = [
         engineType: "modern_stealth",
         badge: "MODERN PRO",
         description: "Espionagem tática com raycasting de luz e sombras em tempo real. Guardas inteligentes investigam ruídos e patrulham corredores com cones de visão dinâmicos.",
-        instructions: "Setas/WASD: Mover silenciosamente; Shift/Ação Secundária: Agachar/Modo Fantasma; ESPAÇO/A: Dardo Sonoro Distrator; Interaja com terminais para desativar câmeras.",
+        instructions: "Teclado: Setas/WASD movem, Shift/X ativa modo silencioso | Controle: D-Pad/Analógico move, Botão B/X/Gatilho ativa modo espião silencioso.",
         color: "#ff3366"
     },
     {
@@ -61,7 +61,7 @@ const RETRO_MODERN_GAMES = [
         engineType: "modern_gravity",
         badge: "MODERN PRO",
         description: "Pilote uma sonda científica com gravidade real de múltiplos corpos e buracos negros. Use a trajetória holográfica e manobras de estilingue gravitacional para recolher relíquias.",
-        instructions: "Esquerda/Direita: Rotacionar propulsor; Cima: Empuxo inercial; ESPAÇO/A: Ativar Dobra Espacial; Use a gravidade dos planetas para acelerar sem gastar combustível.",
+        instructions: "Teclado: Esquerda/Direita gira, Cima/ESPAÇO ativa empuxo | Controle: D-Pad/Analógico rotaciona, Botão A/Gatilho empuxo. Use a gravidade para estilingue orbital.",
         color: "#ffaa00"
     }
 ];

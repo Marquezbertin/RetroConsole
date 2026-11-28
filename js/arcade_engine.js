@@ -155,15 +155,28 @@ class ArcadeEngine {
             this.updateGamepadBadge(false);
         }
 
-        // Fusão total de entradas: Teclado (Setas, WASD, Numpad) + Controle USB
+        // Fusão total de entradas: Teclado (Setas, WASD, Numpad) + Controle Gamer (Gamepad USB/Bluetooth)
+        const buttonHeld = (index) => !!(gp && gp.buttons[index] && (gp.buttons[index].pressed || gp.buttons[index].value > 0.4));
+        const btnA = buttonHeld(0); // A / Cruz (PlayStation)
+        const btnB = buttonHeld(1); // B / Círculo (PlayStation)
+        const btnX = buttonHeld(2); // X / Quadrado (PlayStation)
+        const btnY = buttonHeld(3); // Y / Triângulo (PlayStation)
+        const btnLB = buttonHeld(4); // Ombro Esquerdo (LB / L1)
+        const btnRB = buttonHeld(5); // Ombro Direito (RB / R1)
+        const btnLT = buttonHeld(6); // Gatilho Esquerdo (LT / L2)
+        const btnRT = buttonHeld(7); // Gatilho Direito (RT / R2)
+
         this.keys['ArrowUp'] = !!this.keyboardKeys['ArrowUp'] || !!this.keyboardKeys['KeyW'] || !!this.keyboardKeys['Numpad8'] || up;
         this.keys['ArrowDown'] = !!this.keyboardKeys['ArrowDown'] || !!this.keyboardKeys['KeyS'] || !!this.keyboardKeys['Numpad2'] || down;
         this.keys['ArrowLeft'] = !!this.keyboardKeys['ArrowLeft'] || !!this.keyboardKeys['KeyA'] || !!this.keyboardKeys['Numpad4'] || left;
         this.keys['ArrowRight'] = !!this.keyboardKeys['ArrowRight'] || !!this.keyboardKeys['KeyD'] || !!this.keyboardKeys['Numpad6'] || right;
-        this.keys['Space'] = !!this.keyboardKeys['Space'] || !!this.keyboardKeys['KeyZ'] || !!this.keyboardKeys['KeyX'] || !!this.keyboardKeys['KeyC'] || !!this.keyboardKeys['KeyJ'] || !!this.keyboardKeys['KeyK'] || !!this.keyboardKeys['Enter'] || actionPressed;
-        const buttonHeld = (index) => !!(gp && gp.buttons[index] && (gp.buttons[index].pressed || gp.buttons[index].value > 0.4));
-        this.keys['KeyV'] = !!this.keyboardKeys['KeyV'] || buttonHeld(4) || buttonHeld(6);
-        this.keys['KeyB'] = !!this.keyboardKeys['KeyB'] || buttonHeld(1) || buttonHeld(5) || buttonHeld(7);
+        this.keys['Space'] = !!this.keyboardKeys['Space'] || !!this.keyboardKeys['KeyZ'] || !!this.keyboardKeys['Enter'] || btnA || btnRB || btnRT;
+        this.keys['KeyZ'] = !!this.keyboardKeys['KeyZ'] || btnA;
+        this.keys['KeyX'] = !!this.keyboardKeys['KeyX'] || btnB || btnX || btnLB || btnLT;
+        this.keys['KeyC'] = !!this.keyboardKeys['KeyC'] || btnX || btnY;
+        this.keys['KeyV'] = !!this.keyboardKeys['KeyV'] || btnLB || btnLT;
+        this.keys['KeyB'] = !!this.keyboardKeys['KeyB'] || btnB || btnRB || btnRT;
+        this.keys['ShiftLeft'] = !!this.keyboardKeys['ShiftLeft'] || btnB || btnLB || btnLT;
     }
 
     bindEvents() {

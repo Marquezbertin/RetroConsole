@@ -756,8 +756,8 @@ class RetroModernGames {
         if (keys['ArrowLeft'] && !prev['ArrowLeft']) s.selected.c = Math.max(0, s.selected.c - 1);
         if (keys['ArrowRight'] && !prev['ArrowRight']) s.selected.c = Math.min(s.gridCols - 1, s.selected.c + 1);
 
-        // Ação: Rotacionar ou Inverter Nó (Espaço ou Z)
-        if ((keys['Space'] && !prev['Space']) || (keys['KeyZ'] && !prev['KeyZ'])) {
+        // Ação: Rotacionar ou Inverter Nó (Espaço/Z ou Botão A/B/X no Gamepad)
+        if ((keys['Space'] && !prev['Space']) || (keys['KeyZ'] && !prev['KeyZ']) || (keys['KeyX'] && !prev['KeyX']) || (keys['KeyB'] && !prev['KeyB'])) {
             const node = s.nodes[s.selected.r][s.selected.c];
             if (node.type !== 'source' && node.type !== 'mainframe') {
                 node.rotation = (node.rotation + 1) % 4;

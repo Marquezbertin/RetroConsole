@@ -182,7 +182,7 @@ RetroProGames.prototype.initRacing = function () {
     const cfg = this.cfg;
     this.state = {
         level: this.engine.level,
-        time: cfg.time + 30,
+        time: cfg.time + 70,
         x: 0,
         speed: 120,
         distance: 0,
@@ -203,27 +203,28 @@ RetroProGames.prototype.updateRacing = function (dt) {
     if (this.keyDown('ArrowUp') || this.keyDown('KeyW')) s.speed = Math.min(300 + cfg.speed * 70, s.speed + 150 * dt);
     else s.speed = Math.max(110, s.speed - 45 * dt);
     if (this.keyDown('ArrowDown') || this.keyDown('KeyS')) s.speed = Math.max(70, s.speed - 220 * dt);
-    if (this.keyDown('ArrowLeft') || this.keyDown('KeyA')) s.x -= 1.7 * dt;
-    if (this.keyDown('ArrowRight') || this.keyDown('KeyD')) s.x += 1.7 * dt;
-    s.x = Math.max(-1.05, Math.min(1.05, s.x));
+    if (this.keyDown('ArrowLeft') || this.keyDown('KeyA')) s.x -= 2.6 * dt;
+    if (this.keyDown('ArrowRight') || this.keyDown('KeyD')) s.x += 2.6 * dt;
+    s.x = Math.max(-1.15, Math.min(1.15, s.x));
     s.distance += s.speed * dt;
     s.curve = Math.sin(s.distance / 900) * 0.35;
 
     s.spawnTimer -= dt;
     if (s.spawnTimer <= 0) {
-        s.spawnTimer = Math.max(0.28, 1.15 - cfg.speed * 0.16) * (0.8 + Math.random() * 0.5);
+        s.spawnTimer = Math.max(0.45, 1.65 - cfg.speed * 0.18) * (0.8 + Math.random() * 0.5);
         s.traffic.push({ z: 0, lane: (Math.random() * 5 - 2), speed: 60 + Math.random() * 90, color: ['#ff5252', '#ffee00', '#7c4dff', '#00e676'][Math.floor(Math.random() * 4)] });
     }
     for (let i = s.traffic.length - 1; i >= 0; i--) {
         const t = s.traffic[i];
         t.z = Math.max(0, t.z + (s.speed - t.speed) * dt * 0.006);
         if (t.z > 1.15) s.traffic.splice(i, 1);
-        else if (t.z > 0.32 && t.z < 0.52 && Math.abs(t.lane * 0.42 - s.x) < 0.22) {
-            s.speed = Math.max(70, s.speed * 0.55);
-            this.gfx.shake = 10;
-            this.gfx.spark(320 + s.x * 130, 360, '#ff9100', 18, 130);
+        else if (t.z > 0.36 && t.z < 0.5 && Math.abs(t.lane * 0.42 - s.x) < 0.18) {
+            s.speed = Math.max(80, s.speed * 0.72);
+            this.gfx.shake = 8;
+            this.gfx.spark(320 + s.x * 130, 360, '#ff9100', 14, 110);
             s.traffic.splice(i, 1);
-            if (!this.engine.loseLife()) return;
+            this.engine.loseLife();
+            this.engine.invulnerability = 1.1;
         }
     }
 
@@ -332,7 +333,16 @@ RetroProGames.prototype.initBomberman = function () {
         const next = [[1, 0], [-1, 0], [0, 1], [0, -1]];
         if (next.some(d => seen.has((x + d[0]) + ',' + (y + d[1])))) candidates.push([x, y]);
     }
-    const exit = candidates.length ? candidates[Math.floor(Math.random() * candidates.length)] : [W - 2, H - 2];
+    let exit;
+    if (candidates.length) {
+        exit = candidates[Math.floor(Math.random() * candidates.length)];
+    } else {
+        /* Fallback determinístico: cria um bloco com vizinho vazio garantido. */
+        const ex = 6, ey = 6;
+        grid[ey][ex] = 2;
+        grid[ey][ex - 1] = 0;
+        exit = [ex, ey];
+    }
     const enemies = [];
     for (let i = 0; i < cfg.enemies; i++) {
         enemies.push({ x: W - 2 - (i % 3), y: H - 2 - Math.floor(i / 3), cx: 0, cy: 0, timer: 0.5, alive: true });

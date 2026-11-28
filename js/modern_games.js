@@ -1917,8 +1917,8 @@ class RetroModernGames {
         if (keys['ArrowRight'] || keys['KeyD']) mx += 1;
         if (keys['ArrowUp'] || keys['KeyW']) my -= 1;
         if (keys['ArrowDown'] || keys['KeyS']) my += 1;
-        p.x = Math.max(60, Math.min(305, p.x + mx * 185 * dt));
-        p.y = Math.max(90, Math.min(410, p.y + my * 185 * dt));
+        p.x = Math.max(60, Math.min(305, p.x + mx * 225 * dt));
+        p.y = Math.max(90, Math.min(410, p.y + my * 225 * dt));
         if (p.jumping > 0) p.jumping = Math.max(0, p.jumping - dt);
 
         /* Rede central: a bola não pode atravessar por baixo. O rebote afasta
@@ -1936,8 +1936,8 @@ class RetroModernGames {
             || (this.engine.padButtons && (this.engine.padButtons.a || this.engine.padButtons.x)));
 
         /* 1. RECEPÇÃO: bola descendo na nossa quadra, jogador embaixo. */
-        if (s.touchPlayer === 0 && b.x < 320 && b.z > 0 && b.z < 95
-            && b.vz < 0 && distP1 < 44 && s.lastHitBy !== 'player') {
+        if (s.touchPlayer === 0 && b.x < 320 && b.z > 0 && b.z < 130
+            && b.vz < 0 && distP1 < 62 && s.lastHitBy !== 'player') {
             s.touchPlayer = 1;
             s.lastHitBy = 'player';
             /* A bola vai exatamente até o levantador (1.05s), sem atravessar a rede. */
@@ -1964,8 +1964,8 @@ class RetroModernGames {
         }
 
         /* 3. CORTADA: janela ampla (z entre 88 e 175) para dar tempo de atacar. */
-        if (attackKey && s.touchPlayer >= 2 && b.z > 120 && b.z < 180
-            && distP1 < 62 && p.x > 185) {
+        if (attackKey && s.touchPlayer >= 2 && b.z > 100 && b.z < 180
+            && distP1 < 68 && p.x > 185) {
             s.touchPlayer = 3;
             s.lastHitBy = 'player';
             p.jumping = 0.55;
@@ -2003,15 +2003,15 @@ class RetroModernGames {
                 const digChance = Math.max(0.1, Math.min(0.9,
                     0.35 + diff * 0.10 - distDef * 0.012));
                 if (Math.random() < digChance) {
-                    const isAttack = Math.random() < 0.20 + diff * 0.15;
+                    const isAttack = Math.random() < 0.08 + diff * 0.10;
                     const targetX = isAttack
-                        ? 100 + Math.random() * 110
+                        ? 150 + Math.random() * 110
                         : 120 + Math.random() * 150;
                     const targetY = p.y < 250
                         ? 310 + Math.random() * 80
                         : 100 + Math.random() * 80;
                     if (isAttack) b.z = Math.max(b.z, 120);
-                    this.volleyAim(targetX, targetY, isAttack ? 0.6 : 1.35, isAttack ? 86 : 112);
+                    this.volleyAim(targetX, targetY, isAttack ? (0.9 - diff * 0.06) : 1.35, isAttack ? 86 : 112);
                     s.lastHitBy = 'rival';
                     s.touchPlayer = 0;
                     defender.jumping = 0.4;
@@ -2285,6 +2285,7 @@ class RetroModernGames {
                     s.rivalBreakTimer = Math.max(0.6, 1.25 - diff * 0.12);
                     b.vx += (Math.random() - 0.5) * 80;
                     b.vy += (Math.random() - 0.5) * 80;
+                    if (window.retroAudio) window.retroAudio.playHit(150);
                 }
             }
 
@@ -2340,6 +2341,7 @@ class RetroModernGames {
             s.rivalBreakTimer = Math.max(0.6, 1.25 - diff * 0.12);
             s.shotResultText = 'VIOLAÇÃO DO RELÓGIO! ' + s.opponentName + ' ATACA';
             s.shotResultTimer = 2.0;
+            if (window.retroAudio) window.retroAudio.playNav();
         }
 
         this.basketCheckEnd();

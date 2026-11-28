@@ -151,10 +151,14 @@ class RetroChampionship {
             cup = this.cups[sport];
         }
         if (!cup || cup.status === 'finished' || cup.status === 'result') {
+            const maxTier = this.config(sport).tiers.length - 1;
             let nextTier = 0;
-            if (cup) nextTier = cup.champion
-                ? Math.min(cup.tierIndex + 1, this.config(sport).tiers.length - 1)
-                : cup.tierIndex;
+            if (cup && cup.champion) {
+                /* Venceu a última liga: começa um novo ciclo na primeira. */
+                nextTier = cup.tierIndex >= maxTier ? 0 : cup.tierIndex + 1;
+            } else if (cup) {
+                nextTier = cup.tierIndex;
+            }
             cup = this.newCup(sport, nextTier);
         }
 

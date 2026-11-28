@@ -251,8 +251,11 @@ class RetroProGames {
         e.addScore(points || 500);
         this.gfx.spark(320, 240, '#00e676', 36, 160);
         if (e.level >= PRO_MAX_LEVEL) {
-            this.progress.setLevel(this.key, PRO_MAX_LEVEL);
+            /* Zerou o jogo: libera um novo ciclo a partir da fase 1.
+               Sem isto o progresso salvo prendia o jogador na fase 15. */
+            this.progress.reset(this.key);
             this.state.status = 'done';
+            this.state.hud = 'CICLO COMPLETO — RECOMEÇANDO NA FASE 1';
             e.triggerVictory();
             return;
         }

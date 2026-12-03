@@ -114,6 +114,7 @@ RetroProGames.prototype.initWorldSniper = function () {
     s.windX = (Math.random() * 2 - 1) * (s.windMax / 40);
     s.windY = (Math.random() * 2 - 1) * (s.windMax / 40);
     s.shootCooldown = 0;
+    s.bullet = null;
     s.x = 320;
     s.y = 240;
     s.enemies = [];
@@ -137,12 +138,27 @@ RetroProGames.prototype.updateWorldSniper = function (dt) {
         s.y += (dy / dist) * 90 * dt;
         s.x += s.windX * dt * 0.35;
         s.y += s.windY * dt * 0.35;
-        if (Math.abs(s.x - target.x) < (target.w / 2) + 14 && Math.abs(s.y - target.y) < (target.h / 2) + 14) {
-            target.alive = false;
-            this.gfx.spark(s.x, s.y, '#00e676', 16, 110);
-            this.engine.addScore(150 + Math.ceil(s.time) * 10);
-            s.hit++;
-            if (s.hit >= s.hitsNeeded) { this.completeObjective(900 + Math.ceil(s.time) * 12); }
+        if (s.shootCooldown <= 0 && dist < 60) {
+            s.shootCooldown = 0.35;
+            s.bullet = { x: s.x, y: s.y, vx: (dx / dist) * 40, vy: (dy / dist) * 40, r: 4 };
+        }
+        if (s.bullet) {
+            const b = s.bullet;
+            const bdx = target.x - b.x;
+            const bdy = target.y - b.y;
+            const bdist = Math.hypot(bdx, bdy) || 1;
+            b.x += (bdx / bdist) * 30 * dt;
+            b.y += (bdy / bdist) * 30 * dt;
+            b.x += s.windX * dt * 0.8;
+            b.y += s.windY * dt * 0.8;
+            if (Math.abs(b.x - target.x) < (target.w / 2) + 8 && Math.abs(b.y - target.y) < (target.h / 2) + 8) {
+                target.alive = false;
+                this.gfx.spark(b.x, b.y, '#00e676', 16, 110);
+                this.engine.addScore(150 + Math.ceil(s.time) * 10);
+                s.hit++;
+                if (s.hit >= s.hitsNeeded) { this.completeObjective(900 + Math.ceil(s.time) * 12); }
+                s.bullet = null;
+            }
         }
     }
 };

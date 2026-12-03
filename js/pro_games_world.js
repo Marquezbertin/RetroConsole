@@ -316,6 +316,9 @@ RetroProGames.prototype.initWorldRacer = function () {
     s.y = 240;
     s.speed = 60;
     s.maxSpeed = 200;
+    s.lapStartX = 320;
+    s.lapsCompleted = 0;
+    s.drift = false;
 };
 
 RetroProGames.prototype.updateWorldRacer = function (dt) {

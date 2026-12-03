@@ -406,12 +406,18 @@ RetroProGames.prototype.init = function (gameKey) {
 RetroProGames.prototype.update = function (dt) {
     this.gfx.update(dt);
     this.lastTime += dt;
-    this.updateWorldGame(dt);
+    if (this.key.indexOf('pro50_') === 0) { this.updateWorldGame(dt); } else {
+        const fn = { pool: 'updatePool', chess: 'updateChess', racing: 'updateRacing', buttonfootball: 'updateButtonFootball', solitaire: 'updateSolitaire', domino: 'updateDomino', resta1: 'updateResta1', bomberman: 'updateBomberman' }[this.key];
+        if (typeof this[fn] === 'function') { this[fn](dt); }
+    }
 };
 
 RetroProGames.prototype.render = function () {
     this.gfx.begin();
-    this.renderWorldGame();
+    if (this.key.indexOf('pro50_') === 0) { this.renderWorldGame(); } else {
+        const fn = { pool: 'renderPool', chess: 'renderChess', racing: 'renderRacing', buttonfootball: 'renderButtonFootball', solitaire: 'renderSolitaire', domino: 'renderDomino', resta1: 'renderResta1', bomberman: 'renderBomberman' }[this.key];
+        if (typeof this[fn] === 'function') { this[fn](); }
+    }
     this.gfx.end();
     this.drawHUD();
 };

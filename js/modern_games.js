@@ -1355,7 +1355,7 @@ class RetroModernGames {
 
         if (isInsideGoalY && isUnderCrossbar && s.restartPhase === 'play') {
             // Gol na meta da direita (Gol do Jogador)
-            if (b.x >= f.right + 6 && b.x <= f.right + 28) {
+            if (b.x >= f.right + 6) {
                 s.scorePlayer++;
                 s.stateBanner = 'GOOOOOOOOOOL! DO BRASIL!';
                 s.stateBannerTimer = 3.2;
@@ -1366,9 +1366,10 @@ class RetroModernGames {
                 if (window.retroAudio) window.retroAudio.playPowerup();
                 b.vx = 0; b.vy = 0; b.vz = 0;
                 b.x = 320; b.y = 250; b.z = 0;
+                return;
             }
             // Gol na meta da esquerda (Gol do Rival)
-            else if (b.x <= f.left - 6 && b.x >= f.left - 28) {
+            else if (b.x <= f.left - 6) {
                 s.scoreRival++;
                 s.stateBanner = 'GOL DO ADVERSÁRIO!';
                 s.stateBannerTimer = 3.0;
@@ -1378,10 +1379,11 @@ class RetroModernGames {
                 if (window.retroAudio) window.retroAudio.playGameOver();
                 b.vx = 0; b.vy = 0; b.vz = 0;
                 b.x = 320; b.y = 250; b.z = 0;
+                return;
             }
         }
 
-        // LINHAS LATERAIS E DE FUNDO (Regras de Bola Fora)
+        // LINHAS LATERAIS E DE FUNDO (Regras de Bola Fora, incluindo chute por cima do travessão)
         if (s.restartPhase === 'play') {
             // Linhas laterais (cima e baixo)
             if (b.y < f.top || b.y > f.bottom) {
@@ -1390,18 +1392,21 @@ class RetroModernGames {
                 s.stateBanner = 'LATERAL';
                 s.stateBannerTimer = 1.4;
                 s.restartPhase = 'throwin';
+                return;
             }
-            // Linhas de fundo (fora do gol)
-            else if (b.x < f.left && !isInsideGoalY) {
-                b.x = f.left + 18; b.y = 250; b.z = 0; b.vx = 0; b.vy = 0;
-                s.stateBanner = 'TIRO DE META';
+            // Linhas de fundo (fora do gol ou por cima do travessão)
+            else if (b.x < f.left && (!isInsideGoalY || (!isUnderCrossbar && b.x <= f.left - 6))) {
+                b.x = f.left + 18; b.y = 250; b.z = 0; b.vx = 0; b.vy = 0; b.vz = 0;
+                s.stateBanner = !isUnderCrossbar && isInsideGoalY ? 'POR CIMA! TIRO DE META' : 'TIRO DE META';
                 s.stateBannerTimer = 1.4;
                 s.restartPhase = 'goalkick';
-            } else if (b.x > f.right && !isInsideGoalY) {
-                b.x = f.right - 18; b.y = 250; b.z = 0; b.vx = 0; b.vy = 0;
-                s.stateBanner = 'TIRO DE META';
+                return;
+            } else if (b.x > f.right && (!isInsideGoalY || (!isUnderCrossbar && b.x >= f.right + 6))) {
+                b.x = f.right - 18; b.y = 250; b.z = 0; b.vx = 0; b.vy = 0; b.vz = 0;
+                s.stateBanner = !isUnderCrossbar && isInsideGoalY ? 'POR CIMA! TIRO DE META' : 'TIRO DE META';
                 s.stateBannerTimer = 1.4;
                 s.restartPhase = 'goalkick';
+                return;
             }
         }
 

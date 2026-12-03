@@ -389,59 +389,75 @@ RetroProGames.prototype.renderWorldAction = function () {
     this.gfx.text('ACAO - DERROTA DO EXILIO', 12, 12, 12, '#ff5252');
 };
 
-RetroProGames.prototype.init = function (gameKey) {
-    this.key = (typeof gameKey === 'string' && gameKey.indexOf('pro50_') === 0) ? gameKey : (PRO_GAME_KEYS.includes(gameKey) ? gameKey : 'pool');
-    const e = this.engine;
-    const saved = this.progress.getLevel(this.key);
-    if (saved > 1) e.level = saved;
-    if (e.level > PRO_MAX_LEVEL) e.level = PRO_MAX_LEVEL;
-    this.gfx.particles = [];
-    this.gfx.shake = 0;
-    this.state = { level: e.level, time: 0, score: 0, objective: '', status: 'play', hud: '' };
-    this.cfg = this.levelConfig(this.key, e.level);
-    this.initWorldGame();
-    this.lastTime = 0;
-};
+(function () {
+    const coreInit = RetroProGames.prototype.init;
+    const coreUpdate = RetroProGames.prototype.update;
+    const coreRender = RetroProGames.prototype.render;
+    const coreDrawHUD = RetroProGames.prototype.drawHUD;
 
-RetroProGames.prototype.update = function (dt) {
-    this.gfx.update(dt);
-    this.lastTime += dt;
-    if (this.key.indexOf('pro50_') === 0) { this.updateWorldGame(dt); } else {
-        const fn = { pool: 'updatePool', chess: 'updateChess', racing: 'updateRacing', buttonfootball: 'updateButtonFootball', solitaire: 'updateSolitaire', domino: 'updateDomino', resta1: 'updateResta1', bomberman: 'updateBomberman' }[this.key];
-        if (typeof this[fn] === 'function') { this[fn](dt); }
-    }
-};
+    RetroProGames.prototype.init = function (gameKey) {
+        if (this.isWorldGame(gameKey)) {
+            this.key = gameKey;
+            const e = this.engine;
+            const saved = this.progress.getLevel(this.key);
+            if (saved > 1) e.level = saved;
+            if (e.level > PRO_MAX_LEVEL) e.level = PRO_MAX_LEVEL;
+            this.gfx.particles = [];
+            this.gfx.shake = 0;
+            this.state = { level: e.level, time: 0, score: 0, objective: '', status: 'play', hud: '' };
+            this.cfg = this.levelConfig(this.key, e.level);
+            this.initWorldGame();
+            this.lastTime = 0;
+            return;
+        }
+        return coreInit.call(this, gameKey);
+    };
 
-RetroProGames.prototype.render = function () {
-    this.gfx.begin();
-    if (this.key.indexOf('pro50_') === 0) { this.renderWorldGame(); } else {
-        const fn = { pool: 'renderPool', chess: 'renderChess', racing: 'renderRacing', buttonfootball: 'renderButtonFootball', solitaire: 'renderSolitaire', domino: 'renderDomino', resta1: 'renderResta1', bomberman: 'renderBomberman' }[this.key];
-        if (typeof this[fn] === 'function') { this[fn](); }
-    }
-    this.gfx.end();
-    this.drawHUD();
-};
+    RetroProGames.prototype.update = function (dt) {
+        if (this.isWorldGame(this.key)) {
+            this.gfx.update(dt);
+            this.lastTime += dt;
+            this.updateWorldGame(dt);
+            return;
+        }
+        return coreUpdate.call(this, dt);
+    };
 
-RetroProGames.prototype.drawHUD = function () {
-    const e = this.engine;
-    const info = PRO_GAME_INFO[this.key] || { name: 'PRO', objective: '' };
-    const c = this.ctx;
-    const s = this.state;
-    c.save();
-    c.fillStyle = 'rgba(4,7,18,0.92)';
-    c.fillRect(0, 0, 640, 44);
-    const g = c.createLinearGradient(0, 0, 640, 0);
-    g.addColorStop(0, '#00e5ff');
-    g.addColorStop(1, '#7c4dff');
-    c.fillStyle = g;
-    c.fillRect(0, 42, 640, 2);
-    this.gfx.text(info.name + ' FASE ' + this.engine.level + '/15', 12, 18, 13, '#00e5ff');
-    this.gfx.text(s.objective || info.objective, 12, 35, 11, '#cfd8e3');
-    if (s.time > 0) {
-        const secs = Math.max(0, Math.ceil(s.time));
-        const col = secs <= 15 ? '#ff5252' : '#ffee00';
-        this.gfx.glowText(String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0'), 620, 27, 15, col, 'right');
-    }
-    if (s.hud) this.gfx.text(s.hud, 320, 62, 11, '#ffee00', 'center');
-    c.restore();
-};
+    RetroProGames.prototype.render = function () {
+        if (this.isWorldGame(this.key)) {
+            this.gfx.begin();
+            this.renderWorldGame();
+            this.gfx.end();
+            this.drawHUD();
+            return;
+        }
+        return coreRender.call(this);
+    };
+
+    RetroProGames.prototype.drawHUD = function () {
+        if (!this.isWorldGame(this.key)) {
+            return coreDrawHUD.call(this);
+        }
+        const cfg = this.worldGameConfig();
+        const arch = PRO_WORLD_ARCHETYPES[cfg.archetype] || {};
+        const c = this.ctx;
+        const s = this.state;
+        c.save();
+        c.fillStyle = 'rgba(4,7,18,0.92)';
+        c.fillRect(0, 0, 640, 44);
+        const g = c.createLinearGradient(0, 0, 640, 0);
+        g.addColorStop(0, '#00e5ff');
+        g.addColorStop(1, '#7c4dff');
+        c.fillStyle = g;
+        c.fillRect(0, 42, 640, 2);
+        this.gfx.text(`${arch.title || 'PRO'}  •  FASE ${this.engine.level}/15`, 12, 18, 13, '#00e5ff');
+        this.gfx.text(s.objective || cfg.objective || arch.objective || '', 12, 35, 11, '#cfd8e3');
+        if (s.time > 0) {
+            const secs = Math.max(0, Math.ceil(s.time));
+            const col = secs <= 15 ? '#ff5252' : '#ffee00';
+            this.gfx.glowText(String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0'), 620, 27, 15, col, 'right');
+        }
+        if (s.hud) this.gfx.text(s.hud, 320, 62, 11, '#ffee00', 'center');
+        c.restore();
+    };
+})();

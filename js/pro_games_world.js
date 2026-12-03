@@ -371,7 +371,7 @@ RetroProGames.prototype.renderWorldAction = function () {
 };
 
 RetroProGames.prototype.init = function (gameKey) {
-    this.key = PRO_GAME_KEYS.includes(gameKey) ? gameKey : 'pool';
+    this.key = (typeof gameKey === 'string' && gameKey.indexOf('pro50_') === 0) ? gameKey : (PRO_GAME_KEYS.includes(gameKey) ? gameKey : 'pool');
     const e = this.engine;
     const saved = this.progress.getLevel(this.key);
     if (saved > 1) e.level = saved;

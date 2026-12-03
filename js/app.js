@@ -21,6 +21,9 @@ class RetroConsoleApp {
         this.pauseMenuIndex = 0;
         this.pauseMenuDirectionLocked = false;
 
+        this.favorites = new Set(this.readIdList('retro_favorites'));
+        this.recents = this.readIdList('retro_recent');
+
         this.init();
     }
 
@@ -215,14 +218,53 @@ class RetroConsoleApp {
         return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().trim();
     }
 
+    readIdList(key) {
+        try {
+            const stored = JSON.parse(localStorage.getItem(key) || '[]');
+            return Array.isArray(stored) ? stored.filter(id => typeof id === 'string') : [];
+        } catch (error) {
+            return [];
+        }
+    }
+
+    writeIdList(key, list) {
+        try {
+            localStorage.setItem(key, JSON.stringify(list));
+        } catch (error) {
+            // Lista apenas de conveniencia; a biblioteca continua funcionando.
+        }
+    }
+
+    saveFavorites() {
+        this.writeIdList('retro_favorites', Array.from(this.favorites));
+    }
+
+    toggleFavorite(game) {
+        if (!game) return;
+        if (this.favorites.has(game.id)) this.favorites.delete(game.id);
+        else this.favorites.add(game.id);
+        this.saveFavorites();
+        this.renderGamesList();
+    }
+
+    recordRecent(game) {
+        if (!game) return;
+        this.recents = [game.id, ...this.recents.filter(id => id !== game.id)].slice(0, 12);
+        this.writeIdList('retro_recent', this.recents);
+    }
+
     renderGamesList() {
         const grid = document.getElementById('gamesGrid');
         if (!grid) return;
 
         grid.innerHTML = '';
 
-        const filtered = window.RETRO_GAMES_DATABASE.filter(g => {
-            const matchesPlatform = this.currentFilter === 'all' || g.platform === this.currentFilter || (this.currentFilter === 'story' && g.engineType === 'narrative');
+        let filtered = window.RETRO_GAMES_DATABASE.filter(g => {
+            const matchesPlatform = this.currentFilter === 'all' ||
+                (this.currentFilter === 'favorites' && this.favorites.has(g.id)) ||
+                (this.currentFilter === 'recent' && this.recents.includes(g.id)) ||
+                g.platform === this.currentFilter ||
+                (this.currentFilter === 'story' && g.engineType === 'narrative');
             const matchesSearch = !this.searchQuery ||
                 this.normalizeSearch(g.title).includes(this.searchQuery) ||
                 this.normalizeSearch(g.genre).includes(this.searchQuery) ||
@@ -231,6 +273,12 @@ class RetroConsoleApp {
 
             return matchesPlatform && matchesSearch;
         });
+        if (this.currentFilter === 'recent') {
+            filtered = filtered.slice().sort((a, b) => this.recents.indexOf(a.id) - this.recents.indexOf(b.id));
+        }
+        if (this.currentFilter === 'favorites') {
+            filtered = filtered.slice().sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+        }
         if (this.selectedGame && !filtered.some(game => game.id === this.selectedGame.id)) {
             this.selectedGame = null;
             if (this.menuActive && !this.engine.currentGame) {
@@ -253,8 +301,17 @@ class RetroConsoleApp {
         if (!filtered.length) {
             const empty = document.createElement('div');
             empty.className = 'games-empty-state';
-            empty.innerHTML = '<strong>Nenhum jogo encontrado</strong><span>Revise o nome ou limpe a busca.</span><button type="button" class="clear-search-btn">Limpar busca</button>';
-            empty.querySelector('button').addEventListener('click', () => {
+            let title = 'Nenhum jogo encontrado';
+            let hint = 'Revise o nome ou limpe a busca.';
+            if (this.currentFilter === 'favorites') {
+                title = 'Nenhum favorito ainda';
+                hint = 'Toque na estrela ☆ de um cartucho para salvar aqui.';
+            } else if (this.currentFilter === 'recent') {
+                title = 'Nada por aqui ainda';
+                hint = 'Jogue um cartucho para vê-lo na lista de recentes.';
+            }
+            empty.innerHTML = `<strong>${title}</strong><span>${hint}</span>${this.searchQuery ? '<button type="button" class="clear-search-btn">Limpar busca</button>' : ''}`;
+            empty.querySelector('button')?.addEventListener('click', () => {
                 const input = document.getElementById('gameSearch');
                 if (input) { input.value = ''; input.focus(); }
                 this.searchQuery = '';
@@ -282,7 +339,9 @@ class RetroConsoleApp {
                                game.platform === 'campaign' ? 'badge-campaign' : 'badge-puzzle';
 
             const safe = (value) => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
+            const isFavorite = this.favorites.has(game.id);
             card.innerHTML = `
+                <button type="button" class="fav-star ${isFavorite ? 'is-fav' : ''}" aria-pressed="${isFavorite ? 'true' : 'false'}" aria-label="Favoritar ${safe(game.title)}" title="${isFavorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}">${isFavorite ? '★' : '☆'}</button>
                 <div>
                     <span class="cartridge-badge ${badgeClass}">${safe(game.badge || game.platform)} (${safe(game.year)})</span>
                     <h3 class="cartridge-title">${safe(game.title)}</h3>
@@ -304,6 +363,23 @@ class RetroConsoleApp {
                 this.selectGame(game);
                 document.getElementById('btnCabinetStart')?.focus();
             });
+
+            const favBtn = card.querySelector('.fav-star');
+            if (favBtn) {
+                favBtn.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    this.toggleFavorite(game);
+                    if (window.retroAudio) window.retroAudio.playNav();
+                });
+                favBtn.addEventListener('keydown', (event) => {
+                    if (event.code !== 'Enter' && event.code !== 'Space') return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    this.toggleFavorite(game);
+                    if (window.retroAudio) window.retroAudio.playNav();
+                });
+            }
 
             grid.appendChild(card);
         });
@@ -336,7 +412,9 @@ class RetroConsoleApp {
         if (searchInput) searchInput.blur();
         this.syncTheaterLayout();
         const instEl = document.getElementById('gameInstructions');
-        if (instEl) instEl.textContent = `${game.instructions} | CONTROLE: direcional/analógico; A ou ombros executam a ação; START pausa.`;
+        const savedLevel = typeof this.engine.getSavedLevel === 'function' ? this.engine.getSavedLevel(game.id) : 1;
+        const resumeHint = savedLevel > 1 ? ` | FASE ${savedLevel} SALVA: START continua; RESET recomeça da fase 1.` : '';
+        if (instEl) instEl.textContent = `${game.instructions} | CONTROLE: direcional/analógico; A ou ombros executam a ação; START pausa.${resumeHint}`;
         const infoEl = document.getElementById('gameInfoFooter');
         if (infoEl) infoEl.textContent = `[${game.year}] ${game.title} - Plataforma: ${game.platform.toUpperCase()} | Genero: ${game.genre}`;
         const titleEl = document.getElementById('marqueeGameTitle');
@@ -443,6 +521,7 @@ class RetroConsoleApp {
         if (this.engine.currentGame?.id === game.id && !this.engine.gameOver) {
             this.engine.paused = false;
             this.menuActive = false;
+            this.recordRecent(game);
             this.syncTheaterLayout();
             const startBtn = document.getElementById('btnCabinetStart');
             if (startBtn) startBtn.textContent = 'START / PAUSE';
@@ -450,7 +529,8 @@ class RetroConsoleApp {
             this.renderGamesList();
             return;
         }
-        this.engine.loadGame(game);
+        this.engine.loadGame(game, { resume: true });
+        this.recordRecent(game);
         this.activeGameId = game.id;
         this.menuActive = false;
         this.syncTheaterLayout();

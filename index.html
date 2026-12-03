@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 
 <html lang="pt-BR">
 
@@ -11,6 +11,8 @@
     <title>RETRO MATRIX 348 - Arcade, Atari, MS-DOS, SNESS & Modern Console</title>
 
     <link rel="stylesheet" href="css/retro.css?v=20261029h">
+
+    <link rel="stylesheet" href="css/extras.css?v=20261203a">
 
 </head>
 
@@ -171,6 +173,20 @@
 
                         <button class="arcade-btn" id="btnCabinetRestart">🔄 RESET</button>
 
+                        <div class="difficulty-switch" id="difficultySwitch" role="group" aria-label="Dificuldade dos jogos PRO">
+
+                            <span class="difficulty-label">DIFIC. PRO</span>
+
+                            <button class="difficulty-btn" data-difficulty="easy" type="button" aria-pressed="false">FÁCIL</button>
+
+                            <button class="difficulty-btn active" data-difficulty="normal" type="button" aria-pressed="true">NORMAL</button>
+
+                            <button class="difficulty-btn" data-difficulty="hard" type="button" aria-pressed="false">DIFÍCIL</button>
+
+                        </div>
+
+                        <button class="arcade-btn" id="btnTouch" aria-pressed="false">📱 TOQUE: OFF</button>
+
                         <button class="arcade-btn" id="btnToggleCRT">📺 SCANLINES</button>
 
                         <button class="arcade-btn" id="btnToggleAudio">🔊 SOM: ON</button>
@@ -220,6 +236,10 @@
                 <div class="filter-tabs" role="group" aria-label="Filtros da biblioteca">
 
                     <button class="filter-btn active" data-filter="all">🌟 TODOS (348)</button>
+
+                    <button class="filter-btn fav-tab" data-filter="favorites">⭐ FAVORITOS</button>
+
+                    <button class="filter-btn recent-tab" data-filter="recent">🕘 RECENTES</button>
 
                     <button class="filter-btn modern-tab" data-filter="modern">🚀 MODERN PRO (9)</button>
 
@@ -427,6 +447,8 @@
 
     <script src="js/audio.js"></script>
 
+    <script src="js/difficulty.js?v=20261203a"></script>
+
     <script src="js/games_catalog.js"></script>
 
     <script src="js/games_catalog_extra.js"></script>
@@ -449,13 +471,14 @@
 
     <script src="js/modern_games.js?v=20261203a"></script>
 
-    <script src="js/pro_core.js?v=20261128c"></script>
+    <script src="js/pro_core.js?v=20261203d"></script>
     <script src="js/pro_games_action.js?v=20261128c"></script>
     <script src="js/pro_games_board.js?v=20261128c"></script>
-    <script src="js/pro_games_world.js?v=20261203c"></script>
+    <script src="js/pro_games_world.js?v=20261203d"></script>
 
-    <script src="js/arcade_engine.js?v=20261128c"></script>
+    <script src="js/arcade_engine.js?v=20261203d"></script>
     <script src="js/games_catalog_pro50.js?v=20261203b"></script>
+    <script src="js/games_catalog_bonus.js?v=20261203a"></script>
 
     <script src="js/special_games.js"></script>
     <script src="js/puzzle_games.js"></script>
@@ -470,7 +493,9 @@
 
     <script src="js/retro_profile.js?v=20261128e"></script>
 
-    <script src="js/app.js?v=20261128a"></script>
+    <script src="js/app.js?v=20261203b"></script>
+
+    <script src="js/touch_controls.js?v=20261203a"></script>
 
     <script src="js/retro_showcase.js?v=20261128f"></script>
     <script src="js/retro_challenges.js?v=20261128f"></script>

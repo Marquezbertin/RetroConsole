@@ -1345,15 +1345,16 @@ RetroProGames.prototype.initWorldSports = function () {
     const world = this.worldGameConfig();
     const s = this.state;
     const lv = this.engine.level;
-    s.time = 130;
+    const diff = (window.RetroDifficulty && window.RetroDifficulty.factor()) || { ai: 1, time: 1 };
+    s.time = Math.round(130 * diff.time);
     s.objective = world.objective;
     s.need = (world.points || 3) + Math.floor((lv - 1) / 5);
     s.scoreP = 0; s.scoreA = 0;
     /* Dificuldade suave: fase 1 bem acessivel e cada fase soma pouco.
        O atacante da IA nunca fica mais rapido que o jogador (230). */
-    s.aiSpeed = Math.min(1.5, (world.aiSpeed || 1.0) * 0.75 + (lv - 1) * 0.02);
-    s.keeperSpeed = 92 + lv * 3;
-    s.aiAimError = Math.max(10, 88 - lv * 6);
+    s.aiSpeed = Math.min(1.5, ((world.aiSpeed || 1.0) * 0.75 + (lv - 1) * 0.02) * diff.ai);
+    s.keeperSpeed = (92 + lv * 3) * diff.ai;
+    s.aiAimError = Math.max(10, (88 - lv * 6) / diff.ai);
     s.turf = world.turf || 'emerald';
     s.accent = world.color || '#00e676';
     s.p = { x: 190, y: 250, vx: 0, vy: 0, dashCD: 0 };

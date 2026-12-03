@@ -252,12 +252,50 @@ class ArcadeEngine {
         return pressed;
     }
 
-    loadGame(gameData) {
+    getSavedLevel(gameId) {
+        try {
+            const saved = Number.parseInt(localStorage.getItem(`retro_lvl_${gameId}`), 10);
+            return Number.isFinite(saved) && saved > 0 ? saved : 1;
+        } catch (error) {
+            return 1;
+        }
+    }
+
+    /* Recordes separados por dificuldade. O modo normal mantem a chave
+       antiga para preservar os placares ja conquistados pelos jogadores. */
+    highScoreKey(gameId) {
+        const level = this.sessionDifficulty ||
+            (window.RetroDifficulty && window.RetroDifficulty.get ? window.RetroDifficulty.get() : 'normal');
+        return `retro_hs_${gameId}${level === 'normal' ? '' : '_' + level}`;
+    }
+
+    saveLevel() {
+        if (!this.currentGame) return;
+        try {
+            localStorage.setItem(`retro_lvl_${this.currentGame.id}`, String(this.level));
+        } catch (error) {
+            // Sem armazenamento, o progresso apenas nao persiste.
+        }
+    }
+
+    clearSavedLevel() {
+        if (!this.currentGame) return;
+        try {
+            localStorage.removeItem(`retro_lvl_${this.currentGame.id}`);
+        } catch (error) {
+            // Ignora falha de armazenamento.
+        }
+    }
+
+    loadGame(gameData, options = {}) {
         this.currentGame = gameData;
         this.engineMode = gameData.engineType || 'pacman';
+        this.sessionDifficulty = window.RetroDifficulty && window.RetroDifficulty.get
+            ? window.RetroDifficulty.get()
+            : 'normal';
         this.score = 0;
         this.lives = 3;
-        this.level = 1;
+        this.level = options && options.resume ? this.getSavedLevel(gameData.id) : 1;
         this.levelBannerTimer = 0;
         this.gameWon = false;
         this.invulnerability = 0;
@@ -269,7 +307,7 @@ class ArcadeEngine {
 
         // Carrega high score do LocalStorage
         try {
-            const savedHS = localStorage.getItem(`retro_hs_${gameData.id}`);
+            const savedHS = localStorage.getItem(this.highScoreKey(gameData.id));
             const parsedHS = Number.parseInt(savedHS, 10);
             this.highScore = Number.isFinite(parsedHS) && parsedHS >= 0 ? parsedHS : 0;
         } catch (error) {
@@ -305,7 +343,7 @@ class ArcadeEngine {
             this.highScore = this.score;
             if (this.currentGame) {
                 try {
-                    localStorage.setItem(`retro_hs_${this.currentGame.id}`, String(this.highScore));
+                    localStorage.setItem(this.highScoreKey(this.currentGame.id), String(this.highScore));
                 } catch (error) {
                     // A partida continua mesmo quando o armazenamento local está indisponível.
                 }
@@ -316,6 +354,7 @@ class ArcadeEngine {
 
     advanceLevel() {
         this.level++;
+        this.saveLevel();
         this.levelBannerTimer = 2.2;
         this.updateHUD();
         if (window.retroAudio) window.retroAudio.playPowerup();
@@ -520,6 +559,7 @@ class ArcadeEngine {
     triggerVictory() {
         this.gameOver = true;
         this.gameWon = true;
+        this.clearSavedLevel();
         if (window.retroAudio) window.retroAudio.playPowerup();
     }
 
@@ -1748,16 +1788,29 @@ class ArcadeEngine {
     updatePong(dt) {
         const s = this.state;
         const b = s.ball;
+        const twoPlayers = !!(this.currentGame && this.currentGame.players === 2);
 
-        // Player 1 (Setas ou W/S)
-        if (this.isPressed('ArrowUp') || this.isPressed('KeyW')) s.p1.y -= 350 * dt;
-        if (this.isPressed('ArrowDown') || this.isPressed('KeyS')) s.p1.y += 350 * dt;
-        s.p1.y = Math.max(10, Math.min(this.height - s.p1.height - 10, s.p1.y));
+        if (twoPlayers) {
+            // Duelo local: P1 nas setas, P2 em W/S. Usa o estado bruto do
+            // teclado para nao misturar os controles dos dois jogadores.
+            const raw = this.keyboardKeys || {};
+            if (raw['ArrowUp'] || raw['Numpad8']) s.p1.y -= 350 * dt;
+            if (raw['ArrowDown'] || raw['Numpad2']) s.p1.y += 350 * dt;
+            if (raw['KeyW']) s.p2.y -= 350 * dt;
+            if (raw['KeyS']) s.p2.y += 350 * dt;
+            s.p1.y = Math.max(10, Math.min(this.height - s.p1.height - 10, s.p1.y));
+            s.p2.y = Math.max(10, Math.min(this.height - s.p2.height - 10, s.p2.y));
+        } else {
+            // Player 1 (Setas ou W/S)
+            if (this.isPressed('ArrowUp') || this.isPressed('KeyW')) s.p1.y -= 350 * dt;
+            if (this.isPressed('ArrowDown') || this.isPressed('KeyS')) s.p1.y += 350 * dt;
+            s.p1.y = Math.max(10, Math.min(this.height - s.p1.height - 10, s.p1.y));
 
-        // CPU AI (Player 2)
-        const targetY = b.y - s.p2.height / 2;
-        s.p2.y += (targetY - s.p2.y) * 4.5 * dt;
-        s.p2.y = Math.max(10, Math.min(this.height - s.p2.height - 10, s.p2.y));
+            // CPU AI (Player 2)
+            const targetY = b.y - s.p2.height / 2;
+            s.p2.y += (targetY - s.p2.y) * 4.5 * dt;
+            s.p2.y = Math.max(10, Math.min(this.height - s.p2.height - 10, s.p2.y));
+        }
 
         b.x += b.vx * dt;
         b.y += b.vy * dt;
@@ -1814,6 +1867,14 @@ class ArcadeEngine {
         this.ctx.fillStyle = '#666677';
         this.ctx.fillText(s.p1.score, this.width / 4, 60);
         this.ctx.fillText(s.p2.score, (this.width / 4) * 3, 60);
+
+        if (this.currentGame && this.currentGame.players === 2) {
+            this.ctx.font = '15px "Press Start 2P", monospace';
+            this.ctx.fillStyle = '#54d4ba';
+            this.ctx.fillText('P1 SETAS', this.width / 4, 86);
+            this.ctx.fillStyle = '#f2d16b';
+            this.ctx.fillText('P2 W/S', (this.width / 4) * 3, 86);
+        }
 
         // Raquetes
         this.ctx.fillStyle = '#ffffff';

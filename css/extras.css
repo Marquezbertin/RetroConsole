@@ -1,0 +1,163 @@
+/* ==========================================================================
+   RETRO CONSOLE - MELHORIAS ADITIVAS
+   Favoritos, recentes, seletor de dificuldade e controles de toque.
+   Arquivo separado para nao alterar as regras originais do tema.
+   ========================================================================== */
+
+/* --- Favoritos nos cartuchos ------------------------------------------- */
+.game-cartridge { position: relative; }
+
+.fav-star {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 3;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid rgba(242, 209, 107, .45);
+    border-radius: 8px;
+    background: rgba(8, 11, 18, .82);
+    color: #f2d16b;
+    font-size: 17px;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform .12s ease, background .12s ease, color .12s ease;
+}
+
+.fav-star:hover { transform: scale(1.12); background: rgba(242, 209, 107, .18); }
+.fav-star.is-fav { color: #ffdf4d; background: rgba(242, 209, 107, .22); border-color: #f2d16b; }
+.fav-star:focus-visible { outline: 2px solid #54d4ba; outline-offset: 2px; }
+
+.filter-btn.fav-tab.active { background: #f2d16b; border-color: #f2d16b; color: #1a1405; box-shadow: 0 0 9px rgba(242, 209, 107, .55); }
+.filter-btn.recent-tab.active { background: #b9a0ff; border-color: #b9a0ff; color: #120a24; box-shadow: 0 0 9px rgba(185, 160, 255, .55); }
+
+/* --- Seletor de dificuldade -------------------------------------------- */
+.difficulty-switch {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    padding: 4px 6px;
+    border: 1px solid rgba(84, 212, 186, .28);
+    border-radius: 9px;
+    background: rgba(8, 16, 24, .72);
+}
+
+.difficulty-label {
+    font-size: 10px;
+    letter-spacing: .08em;
+    color: #8ea6bd;
+    padding: 0 2px;
+}
+
+.difficulty-btn {
+    border: 1px solid rgba(142, 166, 189, .35);
+    border-radius: 6px;
+    background: transparent;
+    color: #b9c5d8;
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 8px;
+    cursor: pointer;
+    transition: background .12s ease, color .12s ease, border-color .12s ease;
+}
+
+.difficulty-btn:hover { border-color: #54d4ba; color: #eaf6ff; }
+.difficulty-btn.active { background: #54d4ba; border-color: #54d4ba; color: #04110e; box-shadow: 0 0 8px rgba(84, 212, 186, .45); }
+.difficulty-btn[data-difficulty="hard"].active { background: #ff6b6b; border-color: #ff6b6b; color: #1a0505; box-shadow: 0 0 8px rgba(255, 107, 107, .45); }
+.difficulty-btn[data-difficulty="easy"].active { background: #7ee787; border-color: #7ee787; color: #04120a; box-shadow: 0 0 8px rgba(126, 231, 135, .45); }
+.difficulty-btn:focus-visible { outline: 2px solid #54d4ba; outline-offset: 2px; }
+
+body[data-difficulty="easy"] .marquee-coin::after { content: ' · MODO FÁCIL'; }
+body[data-difficulty="hard"] .marquee-coin::after { content: ' · MODO DIFÍCIL'; }
+
+/* --- Controles de toque (mobile) --------------------------------------- */
+.touch-controls {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 25;
+    display: none;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.touch-controls.visible { display: flex; }
+
+.touch-pad {
+    pointer-events: auto;
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(3, 52px);
+    gap: 5px;
+    touch-action: none;
+}
+
+.touch-actions {
+    pointer-events: auto;
+    display: grid;
+    grid-template-columns: repeat(2, 60px);
+    grid-template-rows: repeat(2, 60px);
+    gap: 8px;
+    touch-action: none;
+}
+
+.touch-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid rgba(84, 212, 186, .55);
+    border-radius: 12px;
+    background: rgba(8, 16, 26, .72);
+    color: #d8f6ff;
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+    touch-action: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    backdrop-filter: blur(3px);
+    transition: transform .08s ease, background .08s ease, border-color .08s ease;
+}
+
+.touch-btn:active,
+.touch-btn.pressed {
+    transform: scale(.92);
+    background: rgba(84, 212, 186, .38);
+    border-color: #54d4ba;
+    color: #04110e;
+}
+
+.touch-btn[data-code="ArrowUp"] { grid-column: 2; grid-row: 1; }
+.touch-btn[data-code="ArrowLeft"] { grid-column: 1; grid-row: 2; }
+.touch-btn[data-code="ArrowDown"] { grid-column: 2; grid-row: 3; }
+.touch-btn[data-code="ArrowRight"] { grid-column: 3; grid-row: 2; }
+
+.touch-btn.action-a { border-radius: 50%; border-color: rgba(126, 231, 135, .7); color: #b6ffbd; }
+.touch-btn.action-b { border-color: rgba(255, 138, 128, .7); color: #ffc2bd; }
+.touch-btn.action-c { border-color: rgba(140, 180, 255, .7); color: #c4d8ff; }
+.touch-btn.action-start { font-size: 11px; letter-spacing: .04em; border-color: rgba(242, 209, 107, .7); color: #f8e9ab; }
+
+.touch-btn:focus-visible { outline: 2px solid #f2d16b; outline-offset: 2px; }
+
+@media (min-width: 900px) {
+    .touch-controls { max-width: 760px; margin: 0 auto; }
+}
+
+@media (max-height: 480px) {
+    .touch-pad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); }
+    .touch-actions { grid-template-columns: repeat(2, 50px); grid-template-rows: repeat(2, 50px); }
+    .touch-controls { padding: 4px 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
+}

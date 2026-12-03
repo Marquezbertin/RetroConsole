@@ -233,13 +233,14 @@ class RetroProGames {
     /* Curva de dificuldade: tudo fica mais curto, mais rapido e mais exigente. */
     levelConfig(gameKey, level) {
         const t = (level - 1) / (PRO_MAX_LEVEL - 1);
+        const diff = (window.RetroDifficulty && window.RetroDifficulty.factor()) || { ai: 1, time: 1 };
         return {
             level: level,
             t: t,
             difficulty: 1 + t * 3,
-            speed: 1 + t * 0.85,
-            aiSkill: 0.15 + t * 0.82,
-            time: Math.round(180 - t * 85),
+            speed: (1 + t * 0.85) * diff.ai,
+            aiSkill: Math.max(0.05, Math.min(0.98, (0.15 + t * 0.82) * diff.ai)),
+            time: Math.max(45, Math.round((180 - t * 85) * diff.time)),
             shots: Math.max(3, 10 - Math.floor(level / 2)),
             target: 2 + Math.floor(level / 4),
             enemies: 1 + Math.floor(level / 3)

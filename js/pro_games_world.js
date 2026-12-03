@@ -145,7 +145,10 @@ RetroProGames.prototype.renderWorldSniper = function () {
     const targets = this.worldGameConfig();
     s.enemies.forEach(function (e) {
         if (e.alive) {
-            this.gfx.circle(e.x, e.y, 13, '#00e5ff');
+            this.gfx.ctx.beginPath();
+            this.gfx.ctx.arc(e.x, e.y, 13, 0, Math.PI * 2);
+            this.gfx.ctx.fillStyle = '#00e5ff';
+            this.gfx.ctx.fill();
         }
     }, this);
 };
@@ -187,7 +190,10 @@ RetroProGames.prototype.renderWorldCatch = function () {
     for (const it of s.items) {
         if (it.caught) { continue; }
         if (it.y > 460) { continue; }
-        this.gfx.circle(it.x, it.y, 8, it.kind === 'good' ? '#00e5ff' : '#ff3355');
+        this.gfx.ctx.beginPath();
+        this.gfx.ctx.arc(it.x, it.y, 8, 0, Math.PI * 2);
+        this.gfx.ctx.fillStyle = it.kind === 'good' ? '#00e5ff' : '#ff3355';
+        this.gfx.ctx.fill();
     }
 };
 

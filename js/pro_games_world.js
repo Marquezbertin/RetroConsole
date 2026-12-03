@@ -111,6 +111,11 @@ RetroProGames.prototype.initWorldSniper = function () {
     s.hitsNeeded = s.targets;
     s.hit = 0;
     s.windMax = world.windMax || 40;
+    s.windX = (Math.random() * 2 - 1) * (s.windMax / 40);
+    s.windY = (Math.random() * 2 - 1) * (s.windMax / 40);
+    s.shootCooldown = 0;
+    s.x = 320;
+    s.y = 240;
     s.enemies = [];
     for (let i = 0; i < s.targets; i++) {
         s.enemies.push({ x: 40 + Math.random() * 540, y: 30 + Math.random() * 400, w: 26, h: 26, alive: true });
@@ -122,6 +127,7 @@ RetroProGames.prototype.updateWorldSniper = function (dt) {
     const s = this.state;
     s.time -= dt;
     if (s.time <= 0) { this.failObjective('TEMPO ESGOTADO'); return; }
+    s.shootCooldown = Math.max(0, s.shootCooldown - dt);
     const target = s.enemies.find(function (e) { return e.alive; });
     if (target) {
         const dx = target.x - s.x;
@@ -129,6 +135,8 @@ RetroProGames.prototype.updateWorldSniper = function (dt) {
         const dist = Math.hypot(dx, dy) || 1;
         s.x += (dx / dist) * 90 * dt;
         s.y += (dy / dist) * 90 * dt;
+        s.x += s.windX * dt * 0.35;
+        s.y += s.windY * dt * 0.35;
         if (Math.abs(s.x - target.x) < (target.w / 2) + 14 && Math.abs(s.y - target.y) < (target.h / 2) + 14) {
             target.alive = false;
             this.gfx.spark(s.x, s.y, '#00e676', 16, 110);
@@ -142,7 +150,10 @@ RetroProGames.prototype.updateWorldSniper = function (dt) {
 RetroProGames.prototype.renderWorldSniper = function () {
     const s = this.state;
     this.gfx.background('#0a0f1a', '#0d1526');
-    const targets = this.worldGameConfig();
+    this.gfx.ctx.beginPath();
+    this.gfx.ctx.arc(s.x, s.y, 10, 0, Math.PI * 2);
+    this.gfx.ctx.fillStyle = '#00e5ff';
+    this.gfx.ctx.fill();
     s.enemies.forEach(function (e) {
         if (e.alive) {
             this.gfx.ctx.beginPath();
@@ -285,6 +296,10 @@ RetroProGames.prototype.initWorldRacer = function () {
     const s = this.state;
     s.phase = 'race';
     s.laps = 1;
+    s.x = 320;
+    s.y = 240;
+    s.speed = 60;
+    s.maxSpeed = 200;
 };
 
 RetroProGames.prototype.updateWorldRacer = function (dt) {
@@ -296,6 +311,10 @@ RetroProGames.prototype.updateWorldRacer = function (dt) {
 RetroProGames.prototype.renderWorldRacer = function () {
     const s = this.state;
     this.gfx.background('#0a0f1a', '#0d1526');
+    this.gfx.ctx.beginPath();
+    this.gfx.ctx.arc(s.x, s.y, 10, 0, Math.PI * 2);
+    this.gfx.ctx.fillStyle = '#00b0ff';
+    this.gfx.ctx.fill();
     this.gfx.text('RACING - FERRARI PRO', 12, 12, 12, '#00b0ff');
 };
 

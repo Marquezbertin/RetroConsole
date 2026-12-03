@@ -706,8 +706,8 @@ const RETRO_PRO50_GAMES = [
 ];
 
 if (typeof window !== 'undefined') {
-    if (!window.RETRO_PRO50_GAMES) window.RETRO_PRO50_GAMES = [];
-    window.RETRO_PRO50_GAMES.push(...RETRO_PRO50_GAMES);
+    if (!window.RETRO_GAMES_DATABASE) window.RETRO_GAMES_DATABASE = [];
+    window.RETRO_GAMES_DATABASE.push(...RETRO_PRO50_GAMES);
 }
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { RETRO_PRO50_GAMES };

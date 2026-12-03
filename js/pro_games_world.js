@@ -1345,16 +1345,21 @@ RetroProGames.prototype.initWorldSports = function () {
     const world = this.worldGameConfig();
     const s = this.state;
     const lv = this.engine.level;
-    s.time = 110;
+    s.time = 130;
     s.objective = world.objective;
     s.need = (world.points || 3) + Math.floor((lv - 1) / 5);
     s.scoreP = 0; s.scoreA = 0;
-    s.aiSpeed = (world.aiSpeed || 1.0) + lv * 0.04;
+    /* Dificuldade suave: fase 1 bem acessivel e cada fase soma pouco.
+       O atacante da IA nunca fica mais rapido que o jogador (230). */
+    s.aiSpeed = Math.min(1.5, (world.aiSpeed || 1.0) * 0.75 + (lv - 1) * 0.02);
+    s.keeperSpeed = 92 + lv * 3;
+    s.aiAimError = Math.max(10, 88 - lv * 6);
     s.turf = world.turf || 'emerald';
     s.accent = world.color || '#00e676';
     s.p = { x: 190, y: 250, vx: 0, vy: 0, dashCD: 0 };
-    s.ai = { x: 430, y: 250 };
+    s.ai = { x: 430, y: 250, kickCD: 0 };
     s.gk = { x: 562, y: 250, dir: 1 };
+    s.gkP = { x: 78, y: 250, dir: 1 };
     s.ball = { x: 320, y: 250, vx: 0, vy: 0 };
 };
 
@@ -1367,6 +1372,7 @@ RetroProGames.prototype.updateWorldSports = function (dt) {
         return;
     }
     s.p.dashCD = Math.max(0, s.p.dashCD - dt);
+    s.ai.kickCD = Math.max(0, s.ai.kickCD - dt);
     let mx = 0, my = 0;
     if (this.keyDown('ArrowLeft')) mx -= 1;
     if (this.keyDown('ArrowRight')) mx += 1;
@@ -1385,7 +1391,7 @@ RetroProGames.prototype.updateWorldSports = function (dt) {
     const distP = Math.hypot(b.x - s.p.x, b.y - s.p.y);
     if (distP < 24) {
         const a = Math.atan2(b.y - s.p.y, b.x - s.p.x);
-        const kick = this.keyDown('Space') ? 450 : 190;
+        const kick = this.keyDown('Space') ? 460 : 195;
         b.vx = Math.cos(a) * kick;
         b.vy = Math.sin(a) * kick;
         if (this.keyDown('Space')) {
@@ -1394,38 +1400,64 @@ RetroProGames.prototype.updateWorldSports = function (dt) {
         }
     }
 
-    // IA atacante e goleiro
+    // IA atacante: persegue a bola por tras (pelo lado direito) e finaliza
+    // com recarga, evitando o efeito "trator" que empurrava a bola sem parar.
+    const chase = Math.min(215, 135 * s.aiSpeed);
     const da = Math.hypot(b.x - s.ai.x, b.y - s.ai.y) || 1;
-    s.ai.x += ((b.x - s.ai.x) / da) * 145 * s.aiSpeed * dt;
-    s.ai.y += ((b.y - s.ai.y) / da) * 145 * s.aiSpeed * dt;
-    if (da < 23) {
-        const aim = Math.atan2(250 - s.ai.y, 56 - s.ai.x);
-        b.vx = Math.cos(aim) * 330; b.vy = Math.sin(aim) * 330;
+    const aiTx = Math.min(574, b.x + 22);
+    s.ai.x += ((aiTx - s.ai.x) / da) * chase * dt;
+    s.ai.y += ((b.y - s.ai.y) / da) * chase * dt;
+    s.ai.x = Math.max(66, Math.min(574, s.ai.x));
+    s.ai.y = Math.max(82, Math.min(418, s.ai.y));
+    if (da < 24 && s.ai.kickCD <= 0) {
+        const aimY = 250 + (Math.random() - 0.5) * s.aiAimError;
+        const aim = Math.atan2(aimY - s.ai.y, 56 - s.ai.x);
+        const power = Math.min(430, 300 + this.engine.level * 6);
+        b.vx = Math.cos(aim) * power; b.vy = Math.sin(aim) * power;
+        s.ai.kickCD = 0.55;
     }
-    s.gk.y += Math.sign(b.y - s.gk.y) * 130 * s.aiSpeed * dt;
-    s.gk.y = Math.max(195, Math.min(305, s.gk.y));
-    if (Math.hypot(b.x - s.gk.x, b.y - s.gk.y) < 22) {
-        b.vx = -Math.abs(b.vx) - 180;
-        b.vy += (Math.random() - 0.5) * 140;
-    }
+
+    // Goleiros (um para cada lado). Reagem so quando a bola se aproxima,
+    // por isso um chute colocado no canto ainda vence a defesa.
+    const moveKeeper = (gk, side) => {
+        const near = side > 0 ? b.x > 380 : b.x < 260;
+        const targetY = near ? b.y : 250;
+        const step = s.keeperSpeed * dt;
+        gk.y += Math.max(-step, Math.min(step, targetY - gk.y));
+        gk.y = Math.max(200, Math.min(300, gk.y));
+        if (Math.hypot(b.x - gk.x, b.y - gk.y) < 20) {
+            const clear = Math.max(220, Math.abs(b.vx));
+            b.vx = side > 0 ? -clear : clear;
+            b.vy += (Math.random() - 0.5) * 120;
+        }
+    };
+    moveKeeper(s.gk, 1);
+    moveKeeper(s.gkP, -1);
 
     b.x += b.vx * dt; b.y += b.vy * dt;
     b.vx *= Math.pow(0.45, dt); b.vy *= Math.pow(0.45, dt);
     if (b.y < 80) { b.y = 80; b.vy = Math.abs(b.vy) * 0.85; }
     if (b.y > 420) { b.y = 420; b.vy = -Math.abs(b.vy) * 0.85; }
+
+    const resetAfterGoal = () => {
+        b.x = 320; b.y = 250; b.vx = 0; b.vy = 0;
+        s.p.x = 190; s.p.y = 250;
+        s.ai.x = 430; s.ai.y = 250; s.ai.kickCD = 0.4;
+        s.gk.y = 250; s.gkP.y = 250;
+    };
     if (b.x > 578 && b.y > 190 && b.y < 310) {
         s.scoreP++;
         this.engine.addScore(350);
         this.gfx.spark(578, b.y, '#00e676', 24, 150);
         if (window.retroAudio) window.retroAudio.playPowerup();
-        b.x = 320; b.y = 250; b.vx = 0; b.vy = 0; s.p.x = 190; s.p.y = 250; s.ai.x = 430; s.ai.y = 250;
+        resetAfterGoal();
         if (s.scoreP >= s.need) { this.completeObjective(1000 + Math.ceil(s.time) * 10); return; }
     } else if (b.x > 578) { b.x = 578; b.vx = -Math.abs(b.vx) * 0.85; }
 
     if (b.x < 62 && b.y > 190 && b.y < 310) {
         s.scoreA++;
         this.gfx.spark(62, b.y, '#ff5252', 18, 120);
-        b.x = 320; b.y = 250; b.vx = 0; b.vy = 0; s.p.x = 190; s.p.y = 250; s.ai.x = 430; s.ai.y = 250;
+        resetAfterGoal();
         if (s.scoreA >= s.need) { this.failObjective('ADVERSARIO VENCEU'); return; }
     } else if (b.x < 62) { b.x = 62; b.vx = Math.abs(b.vx) * 0.85; }
 };
@@ -1443,6 +1475,8 @@ RetroProGames.prototype.renderWorldSports = function () {
     // Gols
     c.fillStyle = 'rgba(0,229,255,0.22)'; c.fillRect(46, 190, 14, 120);
     c.fillStyle = 'rgba(255,82,82,0.22)'; c.fillRect(580, 190, 14, 120);
+    this.gfx.text('SEU GOL', 58, 182, 9, '#00e5ff', 'center');
+    this.gfx.text('GOL RIVAL', 584, 182, 9, '#ff5252', 'center');
 
     const drawUnit = (u, col, label) => {
         c.fillStyle = col;
@@ -1453,6 +1487,7 @@ RetroProGames.prototype.renderWorldSports = function () {
     drawUnit(s.p, '#00e5ff', 'VC');
     drawUnit(s.ai, '#ff5252', 'IA');
     drawUnit(s.gk, '#ff9100', 'GK');
+    drawUnit(s.gkP, '#00b0ff', 'GK');
     c.fillStyle = '#ffffff';
     c.beginPath(); c.arc(s.ball.x, s.ball.y, 8, 0, Math.PI * 2); c.fill();
     this.gfx.panel(250, 52, 140, 36, '', '#ffee00');

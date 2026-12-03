@@ -1,6 +1,6 @@
-# Retro Matrix 348
+﻿# Retro Matrix 398
 
-Console retrô e moderno em HTML, CSS e JavaScript com 344+ jogos (total de **348 jogos**), incluindo a aba exclusiva **MODERN PRO** com 9 jogos inteligentes e contemporâneos de alta qualidade, 41 jogos SNESS, 30 campanhas de 10 fases, controles com suporte simultâneo para controle gamer (gamepad USB/Bluetooth) e teclado, placares locais, Retro Maker e cinco campanhas narrativas.
+Console retrô e moderno em HTML, CSS e JavaScript com 394+ jogos (total de **398 jogos**), incluindo a aba exclusiva **MODERN PRO** com 9 jogos inteligentes e contemporâneos de alta qualidade, 41 jogos SNESS, 30 campanhas de 10 fases, controles com suporte simultâneo para controle gamer (gamepad USB/Bluetooth) e teclado, placares locais, Retro Maker e cinco campanhas narrativas.
 
 ## Iniciar Localmente
 
